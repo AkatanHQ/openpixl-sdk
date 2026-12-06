@@ -1,0 +1,118 @@
+# OpenPixl Python SDK
+
+Python client SDK for the OpenPixl image generation API. It mirrors the
+[JavaScript SDK](../README.md).
+
+## Installation
+
+The Python package is not published to PyPI yet. From the root of a clone of
+the SDK repository, install it with:
+
+```bash
+python -m pip install ./python
+```
+
+Requires Python 3.9 or newer.
+
+## Development and production
+
+The default entry point uses the hosted production API:
+
+```python
+from openpixl import OpenPixl
+```
+
+For local development, import from `openpixl.dev`; it targets
+`http://localhost:4000/api/openpixl`:
+
+```python
+from openpixl.dev import OpenPixl
+```
+
+Neither entry point accepts a configurable API URL.
+
+## Usage
+
+```python
+import os
+from openpixl import OpenPixl
+
+openpixl = OpenPixl(api_key=os.environ["OPENPIXL_API_KEY"])
+
+session = openpixl.session.create(
+    model="openai/gpt-image-2.6-flare",
+    entities=[
+        {"id": "cat", "type": "character", "image_url": {"url": "https://..."}, "text": "fluffy cat"},
+        {"id": "style_1", "type": "style", "text": "soft colours, cartoon"},
+    ],
+    config={"size": "1024x1024", "quality": "low"},
+)
+
+# Each call blocks until the image is ready
+image1 = session.generate("entity<cat> playing in water")
+image2 = session.generate("entity<cat> sleeping on couch")
+
+print(image1.image.url)      # Direct image URL
+print(image1.usage.credits)  # Credits (USD) charged, as an exact decimal string e.g. "0.00774"
+
+# Get full session history
+state = session.get_state()
+
+# Cleanup
+session.destroy()
+
+# Resume an existing session
+resumed = openpixl.session.resume("sess_abc123")
+image3 = resumed.generate("entity<cat> flying")
+```
+
+Keep your API key on your server. Do not ship it in browser or mobile app code.
+
+## API
+
+| JavaScript | Python |
+|------------|--------|
+| `new OpenPixl({ apiKey })` | `OpenPixl(api_key=...)` |
+| `openpixl.session.create({ model, entities, config })` | `openpixl.session.create(model=..., entities=..., config=...)` |
+| `openpixl.session.resume(id)` | `openpixl.session.resume(id)` |
+| `session.generate(prompt, entityState?)` | `session.generate(prompt, entity_state=None)` |
+| `session.addEntity(entity)` | `session.add_entity(entity)` |
+| `session.getState()` | `session.get_state()` |
+| `session.destroy()` | `session.destroy()` |
+| `error.statusCode` | `error.status_code` |
+
+`generate` returns a `GenerateResult` with `image` (`url`, `width`, `height`), `usage`
+(`credits`, `cost_usd`, `latency_ms`), `job_id` and `session_id`. Failed requests raise
+`OpenPixlError`, whose `status_code` is the HTTP status.
+
+## Develop and test
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -e ".[test]"
+pytest
+```
+
+## Publish to PyPI
+
+After the package is released, installation will be:
+
+```bash
+pip install openpixl
+```
+
+To prepare a release locally:
+
+```bash
+cd python
+python -m pip install build twine
+python -m build
+twine upload dist/*
+```
+
+## Links
+
+- [SDK repository](https://github.com/AkatanHQ/openpixl-sdk)
+- [JavaScript SDK](https://github.com/AkatanHQ/openpixl-sdk)
+- [Report an issue](https://github.com/AkatanHQ/openpixl-sdk/issues)
+- [Apache-2.0 license](LICENSE)

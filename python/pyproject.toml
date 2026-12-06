@@ -1,0 +1,29 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "openpixl"
+version = "0.1.0"
+description = "Official Python SDK for session-based AI image generation with consistent characters."
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = ["requests>=2.31"]
+license = "Apache-2.0"
+authors = [{ name = "Akatan" }]
+keywords = ["openpixl", "akatan", "ai", "image-generation", "image-api", "character-consistency"]
+
+[project.urls]
+Homepage = "https://github.com/AkatanHQ/openpixl-sdk"
+Repository = "https://github.com/AkatanHQ/openpixl-sdk"
+Issues = "https://github.com/AkatanHQ/openpixl-sdk/issues"
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/openpixl"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

@@ -1,0 +1,58 @@
+from __future__ import annotations
+
+from dataclasses import dataclass, field, fields
+from typing import Any, Dict, List, Optional, Type, TypeVar
+
+T = TypeVar("T")
+
+
+def _build(cls: Type[T], data: Dict[str, Any]) -> T:
+    names = {f.name for f in fields(cls)}  # type: ignore[arg-type]
+    return cls(**{key: value for key, value in data.items() if key in names})
+
+
+@dataclass
+class ImageResult:
+    url: str
+    width: int
+    height: int
+
+
+@dataclass
+class UsageResult:
+    cost_usd: float
+    credits: str
+    """Credits (USD) charged to the organization owner, as an exact decimal string."""
+    latency_ms: int
+
+
+@dataclass
+class GenerateResult:
+    session_id: str
+    image: ImageResult
+    usage: UsageResult
+    job_id: str
+
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> "GenerateResult":
+        return cls(
+            session_id=data["session_id"],
+            image=_build(ImageResult, data["image"]),
+            usage=_build(UsageResult, data["usage"]),
+            job_id=data["job_id"],
+        )
+
+
+@dataclass
+class SessionState:
+    session_id: str
+    organization_id: str
+    model: str
+    created_at: str
+    entities: List[Dict[str, Any]] = field(default_factory=list)
+    image_config: Optional[Dict[str, Any]] = None
+    generations: List[Dict[str, Any]] = field(default_factory=list)
+
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> "SessionState":
+        return _build(cls, data)

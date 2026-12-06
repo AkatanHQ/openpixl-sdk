@@ -1,0 +1,12 @@
+{
+  "name": "openpixl-package-test",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node ./test.mjs",
+    "test:endpoints": "node ./endpoints.test.mjs"
+  },
+  "dependencies": {
+    "@akatan/openpixl": "file:.."
+  }
+}

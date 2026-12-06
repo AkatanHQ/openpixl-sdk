@@ -1,0 +1,60 @@
+{
+  "name": "@akatan/openpixl",
+  "version": "0.1.1",
+  "description": "Official JavaScript and TypeScript SDK for session-based AI image generation with consistent characters.",
+  "author": "Akatan",
+  "license": "Apache-2.0",
+  "keywords": [
+    "openpixl",
+    "akatan",
+    "ai",
+    "image-generation",
+    "image-api",
+    "character-consistency",
+    "javascript",
+    "typescript",
+    "sdk"
+  ],
+  "homepage": "https://github.com/AkatanHQ/openpixl-sdk#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AkatanHQ/openpixl-sdk.git"
+  },
+  "bugs": {
+    "url": "https://github.com/AkatanHQ/openpixl-sdk/issues"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "type": "module",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "publishConfig": {
+    "access": "public"
+  },
+  "exports": {
+    ".": {
+      "import": "./dist/index.js",
+      "types": "./dist/index.d.ts"
+    },
+    "./dev": {
+      "import": "./dist/dev.js",
+      "types": "./dist/dev.d.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "npm run build",
+    "test:package": "npm run build && npm --prefix package-test install && npm --prefix package-test run test:endpoints && npm --prefix package-test test"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "devDependencies": {
+    "typescript": "^5.7.2"
+  }
+}
