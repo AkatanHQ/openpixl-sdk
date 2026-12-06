@@ -145,20 +145,11 @@ value is a decimal string representing the USD amount charged.
 Failed requests throw `OpenPixlError`. Read `error.statusCode` in JavaScript or
 `error.status_code` in Python for the HTTP status.
 
-## Development endpoint
+## Endpoint
 
-The default import targets the hosted API. For local development, use the
-`/dev` entry point; it targets `http://localhost:4000/api/openpixl`:
-
-```javascript
-import { OpenPixl } from "@akatan/openpixl/dev";
-```
-
-```python
-from openpixl.dev import OpenPixl
-```
-
-Both SDKs use fixed endpoints; neither accepts a custom API base URL.
+Both SDKs send requests to the hosted OpenPixl API at
+`https://api.akatan.io/api/openpixl`. The endpoint is fixed; the clients do not
+accept a custom API base URL.
 
 ## Links
 

@@ -1,9 +1,8 @@
 import pytest
 import requests
 
-from openpixl import OpenPixl as OpenPixlProduction
+from openpixl import OpenPixl
 from openpixl import OpenPixlError
-from openpixl.dev import OpenPixl as OpenPixlDevelopment
 
 GENERATE_RESPONSE = {
     "session_id": "sess_test",
@@ -42,23 +41,20 @@ def calls(monkeypatch):
 
 
 def test_endpoints_and_auth(calls):
-    for client_class in (OpenPixlProduction, OpenPixlDevelopment):
-        calls.responses.extend([FakeResponse(payload={"session_id": "sess_test"}), FakeResponse(payload=GENERATE_RESPONSE)])
-        session = client_class(api_key="test-key").session.create(model="test-model")
-        session.generate("smoke test")
+    calls.responses.extend([FakeResponse(payload={"session_id": "sess_test"}), FakeResponse(payload=GENERATE_RESPONSE)])
+    session = OpenPixl(api_key="test-key").session.create(model="test-model")
+    session.generate("smoke test")
 
     assert [(method, url) for method, url, _, _ in calls] == [
         ("POST", "https://api.akatan.io/api/openpixl/v1/sessions"),
         ("POST", "https://api.akatan.io/api/openpixl/v1/sessions/sess_test/generate"),
-        ("POST", "http://localhost:4000/api/openpixl/v1/sessions"),
-        ("POST", "http://localhost:4000/api/openpixl/v1/sessions/sess_test/generate"),
     ]
     assert {auth for _, _, _, auth in calls} == {"Bearer test-key"}
 
 
 def test_create_body_and_generate_result(calls):
     calls.responses.extend([FakeResponse(payload={"session_id": "sess_test"}), FakeResponse(payload=GENERATE_RESPONSE)])
-    session = OpenPixlProduction("k").session.create(
+    session = OpenPixl("k").session.create(
         model="m",
         entities=[{"id": "luna", "type": "character", "text": "fox"}],
         config={"size": "1024x1024"},
@@ -87,7 +83,7 @@ def test_resume_get_state_destroy(calls):
         "generations": [{"prompt": "p"}],
     }
     calls.responses.extend([FakeResponse(payload=state), FakeResponse()])
-    session = OpenPixlProduction("k").session.resume("sess_1")
+    session = OpenPixl("k").session.resume("sess_1")
     loaded = session.get_state()
     session.destroy()
 
@@ -101,6 +97,6 @@ def test_resume_get_state_destroy(calls):
 def test_error_has_status_code(calls):
     calls.responses.append(FakeResponse(402, {"error": "Insufficient balance"}))
     with pytest.raises(OpenPixlError) as raised:
-        OpenPixlProduction("k").session.create(model="m")
+        OpenPixl("k").session.create(model="m")
     assert raised.value.status_code == 402
     assert "Failed to create session" in str(raised.value)

@@ -1,4 +1,4 @@
-import { OpenPixl } from "@akatan/openpixl/dev";
+import { OpenPixl } from "@akatan/openpixl";
 
 const apiKey = process.env.OPENPIXL_API_KEY;
 

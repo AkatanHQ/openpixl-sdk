@@ -4,6 +4,7 @@ from typing import Any, Dict, List, Optional
 
 import requests
 
+from .constants import PRODUCTION_API_BASE_URL
 from .session import Session, request
 
 
@@ -35,7 +36,7 @@ class SessionManager:
 
 
 class OpenPixlClient:
-    def __init__(self, api_key: str, api_base_url: str):
+    def __init__(self, api_key: str):
         http = requests.Session()
         http.headers.update({"Authorization": f"Bearer {api_key}"})
-        self.session = SessionManager(api_base_url.rstrip("/"), http)
+        self.session = SessionManager(PRODUCTION_API_BASE_URL, http)

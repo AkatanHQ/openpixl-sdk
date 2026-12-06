@@ -14,22 +14,16 @@ python -m pip install ./python
 
 Requires Python 3.9 or newer.
 
-## Development and production
+## Endpoint
 
-The default entry point uses the hosted production API:
+The SDK uses the hosted OpenPixl API at
+`https://api.akatan.io/api/openpixl`:
 
 ```python
 from openpixl import OpenPixl
 ```
 
-For local development, import from `openpixl.dev`; it targets
-`http://localhost:4000/api/openpixl`:
-
-```python
-from openpixl.dev import OpenPixl
-```
-
-Neither entry point accepts a configurable API URL.
+The endpoint is fixed; the client does not accept a custom API base URL.
 
 ## Usage
 

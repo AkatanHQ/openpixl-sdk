@@ -1,4 +1,5 @@
 import { Session, OpenPixlError } from "./session.js";
+import { PRODUCTION_API_BASE_URL } from "./constants.js";
 import type {
   OpenPixlConfig,
   CreateSessionOptions,
@@ -10,8 +11,8 @@ export class OpenPixlClient {
 
   public readonly session: SessionManager;
 
-  protected constructor(config: OpenPixlConfig, apiBaseUrl: string) {
-    this.baseUrl = apiBaseUrl.replace(/\/+$/, "");
+  protected constructor(config: OpenPixlConfig) {
+    this.baseUrl = PRODUCTION_API_BASE_URL;
     this.headers = {
       "Content-Type": "application/json",
       "Authorization": `Bearer ${config.apiKey}`,
