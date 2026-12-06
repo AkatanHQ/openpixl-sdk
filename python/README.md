@@ -14,17 +14,6 @@ python -m pip install ./python
 
 Requires Python 3.9 or newer.
 
-## Endpoint
-
-The SDK uses the hosted OpenPixl API at
-`https://api.akatan.io/api/openpixl`:
-
-```python
-from openpixl import OpenPixl
-```
-
-The endpoint is fixed; the client does not accept a custom API base URL.
-
 ## Usage
 
 ```python

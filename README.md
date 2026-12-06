@@ -145,12 +145,6 @@ value is a decimal string representing the USD amount charged.
 Failed requests throw `OpenPixlError`. Read `error.statusCode` in JavaScript or
 `error.status_code` in Python for the HTTP status.
 
-## Endpoint
-
-Both SDKs send requests to the hosted OpenPixl API at
-`https://api.akatan.io/api/openpixl`. The endpoint is fixed; the clients do not
-accept a custom API base URL.
-
 ## Links
 
 - [SDK repository](https://github.com/AkatanHQ/openpixl-sdk)
