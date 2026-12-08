@@ -9,36 +9,26 @@ if (!apiKey) {
 
 const openpixl = new OpenPixl({ apiKey });
 
-for (const { model, config } of [
-  {
+let session;
+
+try {
+  session = await openpixl.session.create({
     model: "openai/gpt-image-2.5-sunburst",
     config: { size: "1024x1024", quality: "low" },
-  },
-]) {
-  const session = await openpixl.session.create({
-    model,
-    entities: [
-      {
-        id: "fox",
-        type: "character",
-        image_url: { url: "https://upload.wikimedia.org/wikipedia/commons/3/30/Vulpes_vulpes_ssp_fulvus.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled" },
-      },
-      {
-        id: "fox_1",
-        type: "character",
-        image_url: { url: "https://upload.wikimedia.org/wikipedia/commons/3/30/Vulpes_vulpes_ssp_fulvus.jpg?utm_source=en.wikipedia.org&utm_campaign=imageinfo&utm_content=thumbnail_unscaled" },
-      },
-    ],
-    config,
   });
 
-  const image1 = await session.generate(
-    "entity<fox> arriving at school with a backpack",
+  const result = await session.generate(
+    "A single red bicycle leaning against a pale blue wall",
   );
-  console.log(model, image1.image.url);
+  if (!result.image.url) {
+    throw new Error("The production API returned no image URL.");
+  }
 
-  const image2 = await session.generate(
-    "entity<fox> and entity<fox_1> raising a hand in class",
-  );
-  console.log(model, image2.image.url);
+  console.log("Production API smoke test passed.");
+  console.log("Image:", result.image.url);
+  console.log("Amount charged:", result.usage.credits);
+} finally {
+  if (session) {
+    await session.destroy();
+  }
 }

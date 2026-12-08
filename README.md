@@ -145,6 +145,19 @@ value is a decimal string representing the USD amount charged.
 Failed requests throw `OpenPixlError`. Read `error.statusCode` in JavaScript or
 `error.status_code` in Python for the HTTP status.
 
+## Production smoke test
+
+From the SDK repository root, set a server-side API key and run:
+
+```bash
+export OPENPIXL_API_KEY="your-api-key"
+npm run test:production
+```
+
+This live test creates a session, generates one low-quality image using the
+hosted API, prints the result and charge, then destroys the session. Image
+generation uses your organization's balance.
+
 ## Links
 
 - [SDK repository](https://github.com/AkatanHQ/openpixl-sdk)
