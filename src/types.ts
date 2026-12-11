@@ -20,14 +20,6 @@ export interface Entity {
   job_id?: string;
 }
 
-/** @deprecated Prefer an entity created with `openpixl.entities.create()`. */
-export interface SessionEntity {
-  type?: "character" | "background" | "style";
-  id?: string;
-  image_url?: { url: string };
-  text?: string;
-}
-
 export interface ImageConfig {
   size?: "1024x1024" | "1792x1024" | "1024x1792";
   format?: "png" | "jpeg" | "webp";
@@ -38,8 +30,8 @@ export interface ImageConfig {
 
 export interface CreateSessionOptions {
   model: string;
-  /** Legacy session-only context entities. */
-  entities?: SessionEntity[];
+  /** Create organization-owned entities as part of session creation. */
+  entities?: CreateSessionEntityOptions[];
   /** Preferred: organization-scoped keys returned by `openpixl.entities.create()`. */
   entityKeys?: string[];
   /** UID fallback for callers that identify saved entities by UID. */
@@ -57,6 +49,8 @@ export interface CreateEntityOptions {
   model: string;
   config?: ImageConfig;
 }
+
+export type CreateSessionEntityOptions = Omit<CreateEntityOptions, "key"> & { key: string };
 
 export interface UpdateEntityOptions {
   key?: string;
@@ -100,7 +94,6 @@ export interface SessionState {
   session_id: string;
   organization_uid: string;
   model: string;
-  entities: SessionEntity[];
   entity_keys?: string[];
   entity_uids: string[];
   image_config: ImageConfig | null;

@@ -11,6 +11,7 @@ export { OpenPixlError } from "./session.js";
 export type {
   OpenPixlConfig,
   CreateEntityOptions,
+  CreateSessionEntityOptions,
   UpdateEntityOptions,
   CreateSessionOptions,
   EntityReference,
@@ -21,5 +22,4 @@ export type {
   ImageResult,
   UsageResult,
   SessionState,
-  SessionEntity,
 } from "./types.js";

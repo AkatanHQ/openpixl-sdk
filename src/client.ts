@@ -3,6 +3,7 @@ import { PRODUCTION_API_BASE_URL } from "./constants.js";
 import type {
   OpenPixlConfig,
   CreateEntityOptions,
+  CreateSessionEntityOptions,
   CreateSessionOptions,
   UpdateEntityOptions,
   Entity,
@@ -195,7 +196,14 @@ class SessionManager {
   async create(options: CreateSessionOptions): Promise<Session> {
     const body = {
       model: options.model,
-      entities: options.entities,
+      entities: options.entities?.map((entity: CreateSessionEntityOptions) => ({
+        key: entity.key,
+        name: entity.name,
+        type: entity.type,
+        prompt: entity.prompt,
+        model: entity.model,
+        image_config: entity.config,
+      })),
       entity_keys: options.entityKeys,
       entity_uids: options.entityUids,
       image_config: options.config,

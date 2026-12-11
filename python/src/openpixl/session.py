@@ -51,8 +51,8 @@ class Session:
         return GenerateResult.from_dict(response.json())
 
     def add_entity(self, entity: Any) -> Dict[str, Any]:
-        """Attach a saved entity by key (or UID fallback) or add legacy context."""
-        body = {"entity_uid": entity} if isinstance(entity, str) else entity
+        """Attach a saved entity by key (or UID fallback)."""
+        body = {"entity_key": entity} if isinstance(entity, str) else entity
         if isinstance(entity, Entity):
             body = {"entity_key": entity.key}
         if isinstance(entity, dict) and entity.get("key"):

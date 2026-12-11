@@ -56,14 +56,28 @@ def test_create_body_and_generate_result(calls):
     calls.responses.extend([FakeResponse(payload={"session_id": "sess_test"}), FakeResponse(payload=GENERATE_RESPONSE)])
     session = OpenPixl("k").session.create(
         model="m",
-        entities=[{"id": "luna", "type": "character", "text": "fox"}],
+        entities=[{
+            "key": "luna",
+            "name": "Luna",
+            "type": "character",
+            "prompt": "fox",
+            "model": "openai/gpt-image-2.5-flare",
+            "config": {"size": "1024x1024", "quality": "low"},
+        }],
         config={"size": "1024x1024"},
     )
     result = session.generate("entity<luna> outside", entity_state=["wearing a coat"])
 
     assert calls[0][2] == {
         "model": "m",
-        "entities": [{"id": "luna", "type": "character", "text": "fox"}],
+        "entities": [{
+            "key": "luna",
+            "name": "Luna",
+            "type": "character",
+            "prompt": "fox",
+            "model": "openai/gpt-image-2.5-flare",
+            "image_config": {"size": "1024x1024", "quality": "low"},
+        }],
         "image_config": {"size": "1024x1024"},
     }
     assert calls[1][2] == {"prompt": "entity<luna> outside", "entity_state": ["wearing a coat"]}
@@ -77,7 +91,6 @@ def test_resume_get_state_destroy(calls):
         "session_id": "sess_1",
         "organization_uid": "a66c94e7-cd34-4f8e-a4b5-4fa42f2a48e1",
         "model": "m",
-        "entities": [],
         "image_config": None,
         "created_at": "now",
         "generations": [{"prompt": "p"}],
@@ -139,7 +152,7 @@ def test_reusable_entity_create_links_by_key_with_uid_fallback(calls):
         model="google/nano-banana-2-lite",
         entity_uids=[entity.uid],
     )
-    session.add_entity(entity.uid)
+    session.add_entity(entity.key)
 
     assert entity.uid == payload["uid"]
     assert not hasattr(entity, "id")
@@ -155,7 +168,7 @@ def test_reusable_entity_create_links_by_key_with_uid_fallback(calls):
         "model": "google/nano-banana-2-lite",
         "entity_uids": [payload["uid"]],
     }
-    assert calls[3][2] == {"entity_uid": payload["uid"]}
+    assert calls[3][2] == {"entity_key": "luna"}
 
 
 def test_entity_update_metadata_and_explicit_image_regeneration(calls):

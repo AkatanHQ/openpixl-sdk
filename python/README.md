@@ -22,18 +22,16 @@ from openpixl import OpenPixl
 
 openpixl = OpenPixl(api_key=os.environ["OPENPIXL_API_KEY"])
 
-luna = openpixl.entities.create(
-    key="luna",
-    name="Luna",
-    type="character",
-    prompt="A small orange fox wearing a blue scarf, full body",
-    model="openai/gpt-image-2.5-flare",
-    config={"size": "1024x1024", "quality": "low"},
-)
-
 session = openpixl.session.create(
     model="openai/gpt-image-2.6-flare",
-    entity_keys=[luna.key],
+    entities=[{
+        "key": "luna",
+        "name": "Luna",
+        "type": "character",
+        "prompt": "A small orange fox wearing a blue scarf, full body",
+        "model": "openai/gpt-image-2.5-flare",
+        "config": {"size": "1024x1024", "quality": "low"},
+    }],
     config={"size": "1024x1024", "quality": "low"},
 )
 
@@ -97,7 +95,13 @@ and `delete_by_uid(uid)`; explicit key aliases `get_by_key(key)`,
 within the organization identified by the API key. Updates change metadata
 without changing the image. To regenerate the image, pass
 `regenerate_image=True` and a `model`; this is billable.
-Legacy session-only entities can still be supplied with `entities=...`.
+
+You can also create entities inside `session.create(entities=[...])`. The
+nested objects use the same fields as `entities.create()`, including their own
+reference-image `model` and optional `config`. OpenPixl creates them as
+organization-wide entities and links them to the new session. Reference-image
+creation and each scene generation are billable; duplicate organization keys
+return HTTP 409.
 
 ## Develop and test
 

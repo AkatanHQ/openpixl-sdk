@@ -73,7 +73,6 @@ class SessionState:
     organization_uid: str
     model: str
     created_at: str
-    entities: List[Dict[str, Any]] = field(default_factory=list)
     entity_keys: List[str] = field(default_factory=list)
     entity_uids: List[str] = field(default_factory=list)
     image_config: Optional[Dict[str, Any]] = None

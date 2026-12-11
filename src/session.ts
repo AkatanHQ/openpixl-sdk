@@ -4,7 +4,6 @@ import type {
   GenerateResult,
   ImageResult,
   EntityReference,
-  SessionEntity,
   SessionState,
   UsageResult,
 } from "./types.js";
@@ -51,22 +50,21 @@ export class Session {
   }
 
   /**
-   * Attach a saved entity by key (or UID fallback) or add legacy session-only context.
+   * Attach a saved entity by key (or UID fallback).
    * Earlier generations are kept; later ones can use the new entity.
    */
   async addEntity(
-    entity: string | Entity | EntityReference | SessionEntity,
+    entity: string | Entity | EntityReference,
   ): Promise<{
     session_id: string;
     entity_keys?: string[];
     entity_uids?: string[];
-    entities?: SessionEntity[];
   }> {
     const res = await fetch(`${this.baseUrl}/v1/sessions/${this.sessionId}/entities`, {
       method: "POST",
       headers: this.headers,
       body: JSON.stringify(typeof entity === "string"
-        ? { entity_uid: entity }
+        ? { entity_key: entity }
         : "key" in entity
           ? { entity_key: entity.key }
           : "uid" in entity
@@ -83,7 +81,6 @@ export class Session {
       session_id: string;
       entity_keys?: string[];
       entity_uids?: string[];
-      entities?: SessionEntity[];
     }>;
   }
 

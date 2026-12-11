@@ -41,30 +41,38 @@ let firstSession;
 let secondSession;
 
 try {
-  entity = await openpixl.entities.create({
-    key,
-    name: "OpenPixl reusable entity test",
-    type: "character",
-    prompt: "A friendly small orange fox, full body, centered, clean illustration",
+  firstSession = await openpixl.session.create({
     model: values.model,
+    entities: [{
+      key,
+      name: "OpenPixl reusable entity test",
+      type: "character",
+      prompt: "A friendly small orange fox, full body, centered, clean illustration",
+      model: values.model,
+      config: { size: "1024x1024", quality: "low" },
+    }],
     config: { size: "1024x1024", quality: "low" },
   });
+  entity = await openpixl.entities.get(key);
   assert.match(entity.uid, /^[0-9a-f-]{36}$/i);
   assert.equal(Object.hasOwn(entity, "id"), false);
   assert.ok(entity.image?.url, "created entity did not return a stored image URL");
-  console.log(`PASS entity created: ${entity.uid} (credits: ${entity.usage?.credits ?? "unknown"})`);
+  console.log(`PASS session creation stored its entity organization-wide: ${entity.uid}`);
 
   await assert.rejects(
-    () => openpixl.entities.create({
-      key,
-      name: "Duplicate entity test",
-      type: "character",
-      prompt: "This should be rejected before generation",
+    () => openpixl.session.create({
       model: values.model,
+      entities: [{
+        key,
+        name: "Duplicate entity test",
+        type: "character",
+        prompt: "This should be rejected before generation",
+        model: values.model,
+      }],
     }),
     (error) => error.statusCode === 409,
   );
-  console.log("PASS duplicate entity key returns HTTP 409");
+  console.log("PASS nested duplicate entity key returns HTTP 409 before image generation");
 
   const listed = await openpixl.entities.list();
   assert.ok(listed.entities.some((item) => item.uid === entity.uid));
@@ -82,11 +90,6 @@ try {
   );
   console.log("PASS unknown entity key returns HTTP 404");
 
-  firstSession = await openpixl.session.create({
-    model: values.model,
-    entityKeys: [entity.key],
-    config: { size: "1024x1024", quality: "low" },
-  });
   secondSession = await openpixl.session.create({
     model: values.model,
     entityKeys: [entity.key],
@@ -116,6 +119,7 @@ try {
   if (!values.keep) {
     await secondSession?.destroy().catch((error) => console.error("Session cleanup failed:", error.message));
     await firstSession?.destroy().catch((error) => console.error("Session cleanup failed:", error.message));
+    entity ??= await openpixl.entities.get(key).catch(() => null);
     if (entity) {
       await openpixl.entities.delete(entity.key)
         .catch((error) => console.error("Entity cleanup failed:", error.message));

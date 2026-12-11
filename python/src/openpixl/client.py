@@ -212,7 +212,13 @@ class SessionManager:
         """Create a session with saved entity keys or fallback UIDs."""
         body = {
             "model": model,
-            "entities": entities,
+            "entities": [
+                {
+                    **{key: value for key, value in entity.items() if key != "config" and value is not None},
+                    **({"image_config": entity["config"]} if entity.get("config") is not None else {}),
+                }
+                for entity in (entities or [])
+            ] or None,
             "entity_uids": entity_uids,
             "entity_keys": entity_keys,
             "image_config": config,

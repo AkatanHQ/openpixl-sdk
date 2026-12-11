@@ -60,10 +60,21 @@ const session = await openpixl.session.create({
 });
 await openpixl.session.create({
   model: "test-model",
+  entities: [{
+    key: "nested-fox",
+    name: "Nested Fox",
+    type: "character",
+    prompt: "A small fox",
+    model: "openai/gpt-image-2.5-flare",
+    config: { size: "1024x1024", quality: "low" },
+  }],
+});
+await openpixl.session.create({
+  model: "test-model",
   entityUids: [savedEntity.uid],
 });
 await session.generate("smoke test");
-await session.addEntity(savedEntity);
+await session.addEntity("luna");
 const keyedEntity = await openpixl.entities.get("luna");
 assert.equal(keyedEntity.uid, entity.uid);
 const uidEntity = await openpixl.entities.getByUid(savedEntity.uid);
@@ -76,6 +87,7 @@ await openpixl.entities.deleteByKey("luna");
 assert.deepEqual(requests.map(({ url }) => url), [
   "http://localhost:4000/api/openpixl/v1/entities",
   "http://localhost:4000/api/openpixl/v1/entities/by-key/luna",
+  "http://localhost:4000/api/openpixl/v1/sessions",
   "http://localhost:4000/api/openpixl/v1/sessions",
   "http://localhost:4000/api/openpixl/v1/sessions",
   "http://localhost:4000/api/openpixl/v1/sessions/sess_test/generate",
@@ -105,10 +117,21 @@ assert.deepEqual(JSON.parse(requests[2].options.body), {
 });
 assert.deepEqual(JSON.parse(requests[3].options.body), {
   model: "test-model",
+  entities: [{
+    key: "nested-fox",
+    name: "Nested Fox",
+    type: "character",
+    prompt: "A small fox",
+    model: "openai/gpt-image-2.5-flare",
+    image_config: { size: "1024x1024", quality: "low" },
+  }],
+});
+assert.deepEqual(JSON.parse(requests[4].options.body), {
+  model: "test-model",
   entity_uids: [savedEntity.uid],
 });
-assert.deepEqual(JSON.parse(requests[5].options.body), { entity_key: "luna" });
-assert.deepEqual(requests.slice(6).map(({ options }) => options.method), [
+assert.deepEqual(JSON.parse(requests[6].options.body), { entity_key: "luna" });
+assert.deepEqual(requests.slice(7).map(({ options }) => options.method), [
   "GET",
   "GET",
   "PATCH",
@@ -116,6 +139,6 @@ assert.deepEqual(requests.slice(6).map(({ options }) => options.method), [
   "DELETE",
   "DELETE",
 ]);
-assert.deepEqual(JSON.parse(requests[8].options.body), { name: "Luna the Fox" });
+assert.deepEqual(JSON.parse(requests[9].options.body), { name: "Luna the Fox" });
 
 console.log("The SDK defaults entity get/update/delete to keys and retains UID methods.");

@@ -42,18 +42,16 @@ if (!apiKey) throw new Error("Set OPENPIXL_API_KEY first");
 
 const openpixl = new OpenPixl({ apiKey });
 
-const luna = await openpixl.entities.create({
-  key: "luna",
-  name: "Luna",
-  type: "character",
-  prompt: "A small orange fox wearing a blue scarf, full body",
-  model: "openai/gpt-image-2.5-flare",
-  config: { size: "1024x1024", quality: "low" },
-});
-
 const session = await openpixl.session.create({
   model: "google/nano-banana-2-lite",
-  entityKeys: ["luna"],
+  entities: [{
+    key: "luna",
+    name: "Luna",
+    type: "character",
+    prompt: "A small orange fox wearing a blue scarf, full body",
+    model: "openai/gpt-image-2.5-flare",
+    config: { size: "1024x1024", quality: "low" },
+  }],
   config: { size: "1024x1024" },
 });
 
@@ -73,18 +71,16 @@ from openpixl import OpenPixl
 
 openpixl = OpenPixl(api_key=os.environ["OPENPIXL_API_KEY"])
 
-luna = openpixl.entities.create(
-    key="luna",
-    name="Luna",
-    type="character",
-    prompt="A small orange fox wearing a blue scarf, full body",
-    model="openai/gpt-image-2.5-flare",
-    config={"size": "1024x1024", "quality": "low"},
-)
-
 session = openpixl.session.create(
     model="google/nano-banana-2-lite",
-    entity_keys=["luna"],
+    entities=[{
+        "key": "luna",
+        "name": "Luna",
+        "type": "character",
+        "prompt": "A small orange fox wearing a blue scarf, full body",
+        "model": "openai/gpt-image-2.5-flare",
+        "config": {"size": "1024x1024", "quality": "low"},
+    }],
     config={"size": "1024x1024"},
 )
 
@@ -112,22 +108,29 @@ Session deletion only removes the links; the reusable entity remains in the
 organization library. The entity's `key` is used in scene prompts as
 `entity<key>`.
 
+For a one-call flow, pass the same creation options inside
+`session.create({ entities: [...] })`. OpenPixl creates each reusable entity,
+then links it to the new session. Each nested entity has its own image model
+and optional image config; the top-level session model controls scene
+generation. Reference-image creation is billable, as is each scene generation.
+The key must be new in the organization; a duplicate returns HTTP 409.
+
 ```javascript
-const luna = await openpixl.entities.create({
-  key: "luna",
-  name: "Luna",
-  type: "character",
-  prompt: "An orange fox wearing a blue scarf",
-  model: "openai/gpt-image-2.5-flare",
+const session = await openpixl.session.create({
+  model: "google/nano-banana-2-lite",
+  entities: [{
+    key: "luna",
+    name: "Luna",
+    type: "character",
+    prompt: "An orange fox wearing a blue scarf",
+    model: "openai/gpt-image-2.5-flare",
+  }],
 });
 
-const first = await openpixl.session.create({
+// Later sessions can link the same organization entity by key.
+const anotherSession = await openpixl.session.create({
   model: "google/nano-banana-2-lite",
-  entityKeys: [luna.key],
-});
-const second = await openpixl.session.create({
-  model: "google/nano-banana-2-lite",
-  entityKeys: [luna.key],
+  entityKeys: ["luna"],
 });
 ```
 
@@ -159,38 +162,14 @@ Changing `key` keeps the entity UID and session links unchanged, but use the
 new key in prompts. Deleting an entity unlinks it from sessions and deletes its
 stored image when no other entity uses it.
 
-Legacy session-only entities can still be passed as `entities` to
-`session.create()` or `session.addEntity()`. For reusable entities, create them
-once and pass their keys (or UIDs as a fallback).
-
 ## Sessions
 
-For backwards compatibility, session-only entities can still be defined with
-text, a public HTTPS image URL, or both. Use `entity<id>` in prompts to refer to
-them:
-
-```javascript
-const session = await openpixl.session.create({
-  model: "google/nano-banana-2-lite",
-  entities: [
-    { id: "luna", type: "character", text: "An orange fox in a blue scarf" },
-    { id: "forest", type: "background", text: "A misty pine forest" },
-    { id: "watercolor", type: "style", text: "Soft watercolor illustration" },
-  ],
-  config: { size: "1024x1024", quality: "high" },
-});
-
-const first = await session.generate(
-  "entity<luna> explores entity<forest> in entity<watercolor>"
-);
-const second = await session.generate(
-  "entity<luna> finds a lantern in entity<forest>"
-);
-```
-
-Each `generate` call waits for the image to finish. Calls made in sequence can
-use the session's earlier images as visual context. Generation charges the
-organization's OpenPixl balance.
+All entities are organization-wide records. Create them with `entities.create`
+or as nested `entities` in `session.create`; attach existing entities with
+`entityKeys` / `entityUids`. `session.addEntity()` only accepts a saved
+entity key or UID. Each `generate` call waits for the image to finish. Calls
+made in sequence can use the session's earlier images as visual context.
+Generation charges the organization's OpenPixl balance.
 
 ### Resume a session
 
@@ -256,18 +235,19 @@ host.
 
 ### Simple local flow
 
-For the basic create-entity, create-session, and generate-scene flow, run:
+For the basic create-entity, create-session, and generate-scene flow, run this
+script directly from the SDK root:
 
 ```bash
 export OPENPIXL_API_KEY="your-development-api-key"
 export OPENPIXL_API_BASE_URL="http://localhost:4000/api/openpixl"
-npm run dev:entities
+node ./test-scripts/entities.dev.mjs
 ```
 
-This leaves the entity and session in development for inspection. The default
-entity key is `luna`; set `OPENPIXL_ENTITY_KEY` to use a different key if you
-run it again. It makes two billable image generations and refuses non-local
-API hosts.
+The script builds the SDK first, then leaves the entity and session in
+development for inspection. It uses a unique `luna-<uuid>` key by default;
+set `OPENPIXL_ENTITY_KEY` to an unused key if you want to choose one. It makes
+two billable image generations and refuses non-local API hosts.
 
 ## Links
 
