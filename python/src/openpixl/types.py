@@ -70,7 +70,7 @@ class GenerateResult:
 @dataclass
 class SessionState:
     session_id: str
-    organization_id: str
+    organization_uid: str
     model: str
     created_at: str
     entities: List[Dict[str, Any]] = field(default_factory=list)

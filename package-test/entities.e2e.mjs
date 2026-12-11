@@ -93,6 +93,9 @@ try {
   });
   const state = await firstSession.getState();
   const secondState = await secondSession.getState();
+  assert.match(state.organization_uid, /^[0-9a-f-]{36}$/i);
+  assert.equal(Object.hasOwn(state, "organization_id"), false);
+  assert.equal(Object.hasOwn(state, "id"), false);
   assert.deepEqual(state.entity_keys, [entity.key]);
   assert.deepEqual(state.entity_uids, [entity.uid]);
   assert.deepEqual(secondState.entity_keys, [entity.key]);

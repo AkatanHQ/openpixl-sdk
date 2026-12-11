@@ -86,7 +86,7 @@ export interface GenerateResult {
 
 export interface SessionState {
   session_id: string;
-  organization_id: string;
+  organization_uid: string;
   model: string;
   entities: SessionEntity[];
   entity_keys?: string[];

@@ -75,7 +75,7 @@ def test_create_body_and_generate_result(calls):
 def test_resume_get_state_destroy(calls):
     state = {
         "session_id": "sess_1",
-        "organization_id": "org_1",
+        "organization_uid": "a66c94e7-cd34-4f8e-a4b5-4fa42f2a48e1",
         "model": "m",
         "entities": [],
         "image_config": None,
