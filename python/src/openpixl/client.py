@@ -175,7 +175,11 @@ class EntityManager:
         )
         return Entity.from_dict(response.json())
 
-    def delete(self, uid: str) -> None:
+    def delete(self, key: str) -> None:
+        """Delete an entity by its organization-unique key."""
+        self.delete_by_key(key)
+
+    def delete_by_uid(self, uid: str) -> None:
         request(
             self._http,
             "DELETE",
@@ -183,8 +187,13 @@ class EntityManager:
             "Failed to delete entity",
         )
 
-    def delete_by_uid(self, uid: str) -> None:
-        self.delete(uid)
+    def delete_by_key(self, key: str) -> None:
+        request(
+            self._http,
+            "DELETE",
+            f"{self._base_url}/v1/entities/by-key/{quote(key, safe='')}",
+            "Failed to delete entity by key",
+        )
 
 
 class SessionManager:

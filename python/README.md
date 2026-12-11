@@ -63,9 +63,9 @@ Keep your API key on your server. Do not ship it in browser or mobile app code.
 |------------|--------|
 | `new OpenPixl({ apiKey })` | `OpenPixl(api_key=...)` |
 | `openpixl.entities.create({ name, prompt, model, config })` | `openpixl.entities.create(name=..., prompt=..., model=..., config=...)` |
-| `openpixl.entities.get(key)` / `.update(key, options)` | `openpixl.entities.get(key)` / `.update(key, ...)` |
+| `openpixl.entities.get(key)` / `.update(key, options)` / `.delete(key)` | `openpixl.entities.get(key)` / `.update(key, ...)` / `.delete(key)` |
 | `openpixl.entities.getByUid(uid)` / `.updateByUid(uid, options)` / `.deleteByUid(uid)` | `openpixl.entities.get_by_uid(uid)` / `.update_by_uid(uid, ...)` / `.delete_by_uid(uid)` |
-| `openpixl.entities.list()` / `.getByKey(key)` / `.updateByKey(key, options)` / `.delete(uid)` | `openpixl.entities.list()` / `.get_by_key(key)` / `.update_by_key(key, ...)` / `.delete(uid)` |
+| `openpixl.entities.list()` / `.getByKey(key)` / `.updateByKey(key, options)` / `.deleteByKey(key)` | `openpixl.entities.list()` / `.get_by_key(key)` / `.update_by_key(key, ...)` / `.delete_by_key(key)` |
 | `openpixl.session.create({ model, entityKeys, entityUids, entities, config })` | `openpixl.session.create(model=..., entity_keys=..., entity_uids=..., entities=..., config=...)` |
 | `openpixl.session.resume(id)` | `openpixl.session.resume(id)` |
 | `session.generate(prompt, entityState?)` | `session.generate(prompt, entity_state=None)` |
@@ -90,10 +90,10 @@ Pass one list or the other, not both.
 Deleting a session removes only its links, not the reusable entity. Use the
 entity's optional `key` in scene prompts as `entity<key>`.
 
-The entity manager defaults to key-based `get(key)` and `update(key, ...)`.
-UID fallbacks are `get_by_uid(uid)`, `update_by_uid(uid, ...)`, and
-`delete_by_uid(uid)`; explicit key aliases `get_by_key(key)` and
-`update_by_key(key, ...)` are available. Deletion is UID-only. Keys resolve
+The entity manager defaults to key-based `get(key)`, `update(key, ...)`, and
+`delete(key)`. UID fallbacks are `get_by_uid(uid)`, `update_by_uid(uid, ...)`,
+and `delete_by_uid(uid)`; explicit key aliases `get_by_key(key)`,
+`update_by_key(key, ...)`, and `delete_by_key(key)` are available. Keys resolve
 within the organization identified by the API key. Updates change metadata
 without changing the image. To regenerate the image, pass
 `regenerate_image=True` and a `model`; this is billable.

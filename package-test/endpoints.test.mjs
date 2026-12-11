@@ -70,6 +70,8 @@ const uidEntity = await openpixl.entities.getByUid(savedEntity.uid);
 assert.equal(uidEntity.uid, entity.uid);
 await openpixl.entities.updateByUid(savedEntity.uid, { name: "Luna the Fox" });
 await openpixl.entities.deleteByUid(savedEntity.uid);
+await openpixl.entities.delete("luna");
+await openpixl.entities.deleteByKey("luna");
 
 assert.deepEqual(requests.map(({ url }) => url), [
   "http://localhost:4000/api/openpixl/v1/entities",
@@ -82,6 +84,8 @@ assert.deepEqual(requests.map(({ url }) => url), [
   `http://localhost:4000/api/openpixl/v1/entities/${entity.uid}`,
   `http://localhost:4000/api/openpixl/v1/entities/${entity.uid}`,
   `http://localhost:4000/api/openpixl/v1/entities/${entity.uid}`,
+  "http://localhost:4000/api/openpixl/v1/entities/by-key/luna",
+  "http://localhost:4000/api/openpixl/v1/entities/by-key/luna",
 ]);
 assert.deepEqual(JSON.parse(requests[0].options.body), {
   key: "luna",
@@ -109,7 +113,9 @@ assert.deepEqual(requests.slice(6).map(({ options }) => options.method), [
   "GET",
   "PATCH",
   "DELETE",
+  "DELETE",
+  "DELETE",
 ]);
 assert.deepEqual(JSON.parse(requests[8].options.body), { name: "Luna the Fox" });
 
-console.log("The SDK defaults entity get/update to keys and retains UID methods.");
+console.log("The SDK defaults entity get/update/delete to keys and retains UID methods.");

@@ -131,16 +131,16 @@ const second = await openpixl.session.create({
 });
 ```
 
-The SDK also provides `openpixl.entities.list()`, `.get(key)`, and
-`.update(key, options)` as the default lookup and update methods. These use the
-organization-unique key in the organization identified by the API key. For the
-UID fallback, use `.getByUid(uid)` and `.updateByUid(uid, options)`; the explicit
-`.getByKey(key)` and `.updateByKey(key, options)` aliases are also available.
-Deletion remains UID-based with `.delete(uid)` / `.deleteByUid(uid)`. Metadata
-updates are not billable and do not replace the stored image. To regenerate it,
-pass `regenerateImage: true` and a `model`; this creates a new billable
-reference image. Linked sessions continue to use the entity and see its latest
-values:
+The SDK also provides `openpixl.entities.list()`, `.get(key)`,
+`.update(key, options)`, and `.delete(key)` as the default entity operations.
+These use the organization-unique key in the organization identified by the API
+key. For UID fallback, use `.getByUid(uid)`, `.updateByUid(uid, options)`, and
+`.deleteByUid(uid)`; explicit key aliases `.getByKey(key)`,
+`.updateByKey(key, options)`, and `.deleteByKey(key)` are also available.
+Metadata updates are not billable and do not replace the stored image. To
+regenerate it, pass `regenerateImage: true` and a `model`; this creates a new
+billable reference image. Linked sessions continue to use the entity and see
+its latest values:
 
 ```javascript
 await openpixl.entities.update("luna", {
@@ -207,9 +207,9 @@ const nextScene = await resumed.generate("entity<luna> beside a campfire");
 |---|---|
 | `new OpenPixl({ apiKey })` | `OpenPixl(api_key=...)` |
 | `openpixl.entities.create({ name, type, prompt, model, config })` | `openpixl.entities.create(name=..., prompt=..., model=..., config=...)` |
-| `openpixl.entities.get(key)` / `.update(key, options)` | `openpixl.entities.get(key)` / `.update(key, ...)` |
+| `openpixl.entities.get(key)` / `.update(key, options)` / `.delete(key)` | `openpixl.entities.get(key)` / `.update(key, ...)` / `.delete(key)` |
 | `openpixl.entities.getByUid(uid)` / `.updateByUid(uid, options)` / `.deleteByUid(uid)` | `openpixl.entities.get_by_uid(uid)` / `.update_by_uid(uid, ...)` / `.delete_by_uid(uid)` |
-| `openpixl.entities.list()` / `.getByKey(key)` / `.updateByKey(key, options)` / `.delete(uid)` | `openpixl.entities.list()` / `.get_by_key(key)` / `.update_by_key(key, ...)` / `.delete(uid)` |
+| `openpixl.entities.list()` / `.getByKey(key)` / `.updateByKey(key, options)` / `.deleteByKey(key)` | `openpixl.entities.list()` / `.get_by_key(key)` / `.update_by_key(key, ...)` / `.delete_by_key(key)` |
 | `openpixl.session.create({ model, entityKeys, entityUids, entities, config })` | `openpixl.session.create(model=..., entity_keys=..., entity_uids=..., entities=..., config=...)` |
 | `openpixl.session.resume(sessionId)` | `openpixl.session.resume(session_id)` |
 | `session.generate(prompt, entityState?)` | `session.generate(prompt, entity_state=None)` |

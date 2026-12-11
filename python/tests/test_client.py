@@ -199,7 +199,7 @@ def test_entity_update_metadata_and_explicit_image_regeneration(calls):
     }
 
 
-def test_entity_key_is_default_for_get_update_and_uid_remains_secondary(calls):
+def test_entity_key_is_default_for_get_update_delete_and_uid_remains_secondary(calls):
     payload = {
         "uid": "c13a8c61-80e5-4d46-963e-8cc92be4b955",
         "key": "luna",
@@ -217,6 +217,8 @@ def test_entity_key_is_default_for_get_update_and_uid_remains_secondary(calls):
         FakeResponse(payload=payload),
         FakeResponse(payload=payload),
         FakeResponse(),
+        FakeResponse(),
+        FakeResponse(),
     ])
     entities = OpenPixl("test-key", base_url="http://localhost:4000/api/openpixl").entities
 
@@ -225,7 +227,9 @@ def test_entity_key_is_default_for_get_update_and_uid_remains_secondary(calls):
     assert entities.get_by_uid(payload["uid"]).uid == payload["uid"]
     entities.update("luna", name="Luna")
     entities.update_by_uid(payload["uid"], name="Luna")
+    entities.delete("luna")
     entities.delete_by_uid(payload["uid"])
+    entities.delete_by_key("luna")
 
     assert [(method, url) for method, url, _, _ in calls] == [
         ("GET", "http://localhost:4000/api/openpixl/v1/entities/by-key/luna"),
@@ -233,6 +237,8 @@ def test_entity_key_is_default_for_get_update_and_uid_remains_secondary(calls):
         ("GET", f"http://localhost:4000/api/openpixl/v1/entities/{payload['uid']}"),
         ("PATCH", "http://localhost:4000/api/openpixl/v1/entities/by-key/luna"),
         ("PATCH", f"http://localhost:4000/api/openpixl/v1/entities/{payload['uid']}"),
+        ("DELETE", "http://localhost:4000/api/openpixl/v1/entities/by-key/luna"),
         ("DELETE", f"http://localhost:4000/api/openpixl/v1/entities/{payload['uid']}"),
+        ("DELETE", "http://localhost:4000/api/openpixl/v1/entities/by-key/luna"),
     ]
     assert calls[3][2] == {"name": "Luna", "regenerate_image": False}

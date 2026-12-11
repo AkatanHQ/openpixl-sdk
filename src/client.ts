@@ -150,8 +150,13 @@ class EntityManager {
     return res.json() as Promise<Entity>;
   }
 
-  /** Delete by UID; entity keys are intentionally not accepted for deletion. */
-  async delete(uid: string): Promise<void> {
+  /** Delete by organization-scoped key. */
+  async delete(key: string): Promise<void> {
+    return this.deleteByKey(key);
+  }
+
+  /** UID fallback for deletion. */
+  async deleteByUid(uid: string): Promise<void> {
     const res = await fetch(`${this.baseUrl}/v1/entities/${encodeURIComponent(uid)}`, {
       method: "DELETE",
       headers: this.headers,
@@ -162,8 +167,15 @@ class EntityManager {
     }
   }
 
-  async deleteByUid(uid: string): Promise<void> {
-    return this.delete(uid);
+  async deleteByKey(key: string): Promise<void> {
+    const res = await fetch(`${this.baseUrl}/v1/entities/by-key/${encodeURIComponent(key)}`, {
+      method: "DELETE",
+      headers: this.headers,
+    });
+    if (!res.ok) {
+      const error = await res.text();
+      throw new OpenPixlError(res.status, `Failed to delete entity by key: ${error}`);
+    }
   }
 }
 

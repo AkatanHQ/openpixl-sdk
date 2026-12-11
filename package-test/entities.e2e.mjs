@@ -117,7 +117,7 @@ try {
     await secondSession?.destroy().catch((error) => console.error("Session cleanup failed:", error.message));
     await firstSession?.destroy().catch((error) => console.error("Session cleanup failed:", error.message));
     if (entity) {
-      await openpixl.entities.delete(entity.uid)
+      await openpixl.entities.delete(entity.key)
         .catch((error) => console.error("Entity cleanup failed:", error.message));
     }
   } else {
