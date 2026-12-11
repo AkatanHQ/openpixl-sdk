@@ -22,18 +22,24 @@ from openpixl import OpenPixl
 
 openpixl = OpenPixl(api_key=os.environ["OPENPIXL_API_KEY"])
 
+luna = openpixl.entities.create(
+    key="luna",
+    name="Luna",
+    type="character",
+    prompt="A small orange fox wearing a blue scarf, full body",
+    model="openai/gpt-image-2.5-flare",
+    config={"size": "1024x1024", "quality": "low"},
+)
+
 session = openpixl.session.create(
     model="openai/gpt-image-2.6-flare",
-    entities=[
-        {"id": "cat", "type": "character", "image_url": {"url": "https://..."}, "text": "fluffy cat"},
-        {"id": "style_1", "type": "style", "text": "soft colours, cartoon"},
-    ],
+    entity_keys=[luna.key],
     config={"size": "1024x1024", "quality": "low"},
 )
 
 # Each call blocks until the image is ready
-image1 = session.generate("entity<cat> playing in water")
-image2 = session.generate("entity<cat> sleeping on couch")
+image1 = session.generate("entity<luna> playing in water")
+image2 = session.generate("entity<luna> sleeping on couch")
 
 print(image1.image.url)      # Direct image URL
 print(image1.usage.credits)  # Credits (USD) charged, as an exact decimal string e.g. "0.00774"
@@ -46,7 +52,7 @@ session.destroy()
 
 # Resume an existing session
 resumed = openpixl.session.resume("sess_abc123")
-image3 = resumed.generate("entity<cat> flying")
+image3 = resumed.generate("entity<luna> flying")
 ```
 
 Keep your API key on your server. Do not ship it in browser or mobile app code.
@@ -56,7 +62,9 @@ Keep your API key on your server. Do not ship it in browser or mobile app code.
 | JavaScript | Python |
 |------------|--------|
 | `new OpenPixl({ apiKey })` | `OpenPixl(api_key=...)` |
-| `openpixl.session.create({ model, entities, config })` | `openpixl.session.create(model=..., entities=..., config=...)` |
+| `openpixl.entities.create({ name, prompt, model, config })` | `openpixl.entities.create(name=..., prompt=..., model=..., config=...)` |
+| `openpixl.entities.list()` / `.get(uid)` / `.delete(uid)` | `openpixl.entities.list()` / `.get(uid)` / `.delete(uid)` |
+| `openpixl.session.create({ model, entityKeys, entityUids, entities, config })` | `openpixl.session.create(model=..., entity_keys=..., entity_uids=..., entities=..., config=...)` |
 | `openpixl.session.resume(id)` | `openpixl.session.resume(id)` |
 | `session.generate(prompt, entityState?)` | `session.generate(prompt, entity_state=None)` |
 | `session.addEntity(entity)` | `session.add_entity(entity)` |
@@ -67,6 +75,21 @@ Keep your API key on your server. Do not ship it in browser or mobile app code.
 `generate` returns a `GenerateResult` with `image` (`url`, `width`, `height`), `usage`
 (`credits`, `cost_usd`, `latency_ms`), `job_id` and `session_id`. Failed requests raise
 `OpenPixlError`, whose `status_code` is the HTTP status.
+
+## Reusable entities
+
+`openpixl.entities.create()` generates and stores an organization-wide entity
+image. OpenPixl appends "make everything else transparent in the background."
+to the image prompt. Entity creation is billable, and the returned `uid` is its
+public identifier. Keys are unique per organization: duplicates return HTTP
+409 and unknown session keys return HTTP 404. Attach it to multiple sessions
+with `entity_keys`; the UID can be used as a fallback with `entity_uids`.
+Pass one list or the other, not both.
+Deleting a session removes only its links, not the reusable entity. Use the
+entity's optional `key` in scene prompts as `entity<key>`.
+
+The entity manager also provides `list()`, `get(uid)`, and `delete(uid)`.
+Legacy session-only entities can still be supplied with `entities=...`.
 
 ## Develop and test
 

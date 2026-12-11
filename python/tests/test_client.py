@@ -100,3 +100,59 @@ def test_error_has_status_code(calls):
         OpenPixl("k").session.create(model="m")
     assert raised.value.status_code == 402
     assert "Failed to create session" in str(raised.value)
+
+
+def test_reusable_entity_create_links_by_key_with_uid_fallback(calls):
+    payload = {
+        "uid": "c13a8c61-80e5-4d46-963e-8cc92be4b955",
+        "key": "luna",
+        "name": "Luna",
+        "type": "character",
+        "prompt": "An orange fox",
+        "image": {"url": "https://img.test/luna.png", "width": 1024, "height": 1024},
+        "created_at": "now",
+        "updated_at": "now",
+        "usage": {"cost_usd": 0.01, "credits": "0.012", "latency_ms": 900},
+        "job_id": "gen_entity",
+        "id": 17,
+    }
+    calls.responses.extend([
+        FakeResponse(payload=payload),
+        FakeResponse(payload={"session_id": "sess_test", "entity_uids": [payload["uid"]]}),
+        FakeResponse(payload={"session_id": "sess_test", "entity_uids": [payload["uid"]]}),
+        FakeResponse(payload={"session_id": "sess_test", "entity_uids": [payload["uid"]]}),
+    ])
+    openpixl = OpenPixl("test-key", base_url="http://localhost:4000/api/openpixl/")
+    entity = openpixl.entities.create(
+        key="luna",
+        name="Luna",
+        type="character",
+        prompt="An orange fox",
+        model="openai/gpt-image-2.5-flare",
+        config={"size": "1024x1024", "quality": "low"},
+    )
+    session = openpixl.session.create(
+        model="google/nano-banana-2-lite",
+        entity_keys=[entity.key],
+    )
+    openpixl.session.create(
+        model="google/nano-banana-2-lite",
+        entity_uids=[entity.uid],
+    )
+    session.add_entity(entity.uid)
+
+    assert entity.uid == payload["uid"]
+    assert not hasattr(entity, "id")
+    assert entity.image.url == "https://img.test/luna.png"
+    assert entity.usage.credits == "0.012"
+    assert calls[0][0:2] == ("POST", "http://localhost:4000/api/openpixl/v1/entities")
+    assert calls[0][2]["image_config"] == {"size": "1024x1024", "quality": "low"}
+    assert calls[1][2] == {
+        "model": "google/nano-banana-2-lite",
+        "entity_keys": ["luna"],
+    }
+    assert calls[2][2] == {
+        "model": "google/nano-banana-2-lite",
+        "entity_uids": [payload["uid"]],
+    }
+    assert calls[3][2] == {"entity_uid": payload["uid"]}

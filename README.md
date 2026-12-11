@@ -42,15 +42,18 @@ if (!apiKey) throw new Error("Set OPENPIXL_API_KEY first");
 
 const openpixl = new OpenPixl({ apiKey });
 
+const luna = await openpixl.entities.create({
+  key: "luna",
+  name: "Luna",
+  type: "character",
+  prompt: "A small orange fox wearing a blue scarf, full body",
+  model: "openai/gpt-image-2.5-flare",
+  config: { size: "1024x1024", quality: "low" },
+});
+
 const session = await openpixl.session.create({
   model: "google/nano-banana-2-lite",
-  entities: [
-    {
-      id: "luna",
-      type: "character",
-      text: "A small orange fox wearing a blue scarf",
-    },
-  ],
+  entityKeys: ["luna"],
   config: { size: "1024x1024" },
 });
 
@@ -70,15 +73,18 @@ from openpixl import OpenPixl
 
 openpixl = OpenPixl(api_key=os.environ["OPENPIXL_API_KEY"])
 
+luna = openpixl.entities.create(
+    key="luna",
+    name="Luna",
+    type="character",
+    prompt="A small orange fox wearing a blue scarf, full body",
+    model="openai/gpt-image-2.5-flare",
+    config={"size": "1024x1024", "quality": "low"},
+)
+
 session = openpixl.session.create(
     model="google/nano-banana-2-lite",
-    entities=[
-        {
-            "id": "luna",
-            "type": "character",
-            "text": "A small orange fox wearing a blue scarf",
-        },
-    ],
+    entity_keys=["luna"],
     config={"size": "1024x1024"},
 )
 
@@ -89,10 +95,55 @@ print(f"Charged: ${scene.usage.credits}")
 session.destroy()  # Optional: deletes the session and its history.
 ```
 
+## Reusable entities
+
+`entities.create()` generates and stores an organization-wide entity image.
+OpenPixl appends "make everything else transparent in the background." to the
+image prompt and stores the result with transparency-preserving PNG encoding.
+Entity image creation is a billable generation. The returned `uid` is the
+public identifier; the database ID is never exposed. An optional `key` is a
+readable prompt alias and is unique within the organization. Reusing a key in
+the same organization returns HTTP 409; linking an unknown key returns HTTP 404.
+
+Attach the entity to any number of sessions with `entityKeys` (Python:
+`entity_keys`). `entityUids` / `entity_uids` remains available as a fallback;
+pass one list or the other, not both.
+Session deletion only removes the links; the reusable entity remains in the
+organization library. The entity's `key` is used in scene prompts as
+`entity<key>`.
+
+```javascript
+const luna = await openpixl.entities.create({
+  key: "luna",
+  name: "Luna",
+  type: "character",
+  prompt: "An orange fox wearing a blue scarf",
+  model: "openai/gpt-image-2.5-flare",
+});
+
+const first = await openpixl.session.create({
+  model: "google/nano-banana-2-lite",
+  entityKeys: [luna.key],
+});
+const second = await openpixl.session.create({
+  model: "google/nano-banana-2-lite",
+  entityKeys: [luna.key],
+});
+```
+
+The SDK also provides `openpixl.entities.list()`, `.get(uid)`, and
+`.delete(uid)`. Deleting an entity unlinks it from sessions and deletes its
+stored image when no other entity uses it.
+
+Legacy session-only entities can still be passed as `entities` to
+`session.create()` or `session.addEntity()`. For reusable entities, create them
+once and pass their keys (or UIDs as a fallback).
+
 ## Sessions
 
-Entities can be defined with text, a public HTTPS image URL, or both. Use
-`entity<id>` in prompts to refer to them:
+For backwards compatibility, session-only entities can still be defined with
+text, a public HTTPS image URL, or both. Use `entity<id>` in prompts to refer to
+them:
 
 ```javascript
 const session = await openpixl.session.create({
@@ -131,7 +182,9 @@ const nextScene = await resumed.generate("entity<luna> beside a campfire");
 | JavaScript/TypeScript | Python |
 |---|---|
 | `new OpenPixl({ apiKey })` | `OpenPixl(api_key=...)` |
-| `openpixl.session.create({ model, entities, config })` | `openpixl.session.create(model=..., entities=..., config=...)` |
+| `openpixl.entities.create({ name, type, prompt, model, config })` | `openpixl.entities.create(name=..., prompt=..., model=..., config=...)` |
+| `openpixl.entities.list()` / `.get(uid)` / `.delete(uid)` | `openpixl.entities.list()` / `.get(uid)` / `.delete(uid)` |
+| `openpixl.session.create({ model, entityKeys, entityUids, entities, config })` | `openpixl.session.create(model=..., entity_keys=..., entity_uids=..., entities=..., config=...)` |
 | `openpixl.session.resume(sessionId)` | `openpixl.session.resume(session_id)` |
 | `session.generate(prompt, entityState?)` | `session.generate(prompt, entity_state=None)` |
 | `session.addEntity(entity)` | `session.add_entity(entity)` |
@@ -157,6 +210,23 @@ npm run test:production
 This live test creates a session, generates one low-quality image using the
 hosted API, prints the result and charge, then destroys the session. Image
 generation uses your organization's balance.
+
+## Development entity test
+
+With the backend running locally, `GCS_BUCKET_NAME` and `OPENROUTER_API_KEY`
+configured, run this against a development API key. It creates one reusable
+entity, links it to two sessions, generates a scene, and cleans up by default.
+The entity creation and scene generation are both billable:
+
+```bash
+export OPENPIXL_API_KEY="your-development-api-key"
+export OPENPIXL_API_BASE_URL="http://localhost:4000/api/openpixl"
+npm run test:entities -- --confirm-paid
+```
+
+Add `--keep` to leave the entity and sessions for inspection. The script blocks
+the production API host and requires `--allow-remote` for a non-local staging
+host.
 
 ## Links
 

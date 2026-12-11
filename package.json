@@ -42,6 +42,7 @@
     "build": "tsc",
     "typecheck": "tsc --noEmit",
     "prepublishOnly": "npm run build",
+    "test:entities": "npm run build && node package-test/entities.e2e.mjs",
     "test:package": "npm run test:production",
     "test:production": "npm run build && npm --prefix package-test install && npm --prefix package-test run test:endpoints && npm --prefix package-test run test:production"
   },

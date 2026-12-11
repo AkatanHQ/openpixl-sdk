@@ -10,11 +10,15 @@ export class OpenPixl extends OpenPixlClient {
 export { OpenPixlError } from "./session.js";
 export type {
   OpenPixlConfig,
+  CreateEntityOptions,
   CreateSessionOptions,
+  EntityReference,
   Entity,
+  EntityType,
   ImageConfig,
   GenerateResult,
   ImageResult,
   UsageResult,
   SessionState,
+  SessionEntity,
 } from "./types.js";

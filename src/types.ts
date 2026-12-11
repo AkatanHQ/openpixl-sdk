@@ -1,8 +1,27 @@
 export interface OpenPixlConfig {
   apiKey: string;
+  /** Override the API URL for local or staging use. Defaults to OpenPixl production. */
+  baseUrl?: string;
 }
 
+export type EntityType = "character" | "background" | "style";
+
+/** A reusable, organization-owned entity. Use `uid` to attach it to sessions. */
 export interface Entity {
+  uid: string;
+  key: string;
+  name: string;
+  type: EntityType;
+  prompt: string;
+  image: ImageResult | null;
+  created_at: string;
+  updated_at: string;
+  usage?: UsageResult;
+  job_id?: string;
+}
+
+/** @deprecated Prefer an entity created with `openpixl.entities.create()`. */
+export interface SessionEntity {
   type?: "character" | "background" | "style";
   id?: string;
   image_url?: { url: string };
@@ -19,7 +38,23 @@ export interface ImageConfig {
 
 export interface CreateSessionOptions {
   model: string;
-  entities?: Entity[];
+  /** Legacy session-only context entities. */
+  entities?: SessionEntity[];
+  /** Preferred: organization-scoped keys returned by `openpixl.entities.create()`. */
+  entityKeys?: string[];
+  /** UID fallback for callers that identify saved entities by UID. */
+  entityUids?: string[];
+  config?: ImageConfig;
+}
+
+export type EntityReference = { key: string } | { uid: string };
+
+export interface CreateEntityOptions {
+  key?: string;
+  name: string;
+  type?: EntityType;
+  prompt: string;
+  model: string;
   config?: ImageConfig;
 }
 
@@ -36,6 +71,7 @@ export interface ImageResult {
 
 export interface UsageResult {
   cost_usd: number;
+  user_cost_usd?: number;
   /** Credits (USD) charged to the organization owner for this generation, as an exact decimal string. */
   credits: string;
   latency_ms: number;
@@ -52,7 +88,9 @@ export interface SessionState {
   session_id: string;
   organization_id: string;
   model: string;
-  entities: Entity[];
+  entities: SessionEntity[];
+  entity_keys?: string[];
+  entity_uids: string[];
   image_config: ImageConfig | null;
   created_at: string;
   generations: Array<{

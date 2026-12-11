@@ -2,7 +2,9 @@ import { Session, OpenPixlError } from "./session.js";
 import { PRODUCTION_API_BASE_URL } from "./constants.js";
 import type {
   OpenPixlConfig,
+  CreateEntityOptions,
   CreateSessionOptions,
+  Entity,
 } from "./types.js";
 
 export class OpenPixlClient {
@@ -10,14 +12,83 @@ export class OpenPixlClient {
   private readonly headers: Record<string, string>;
 
   public readonly session: SessionManager;
+  public readonly entities: EntityManager;
 
   protected constructor(config: OpenPixlConfig) {
-    this.baseUrl = PRODUCTION_API_BASE_URL;
+    this.baseUrl = (config.baseUrl ?? PRODUCTION_API_BASE_URL).replace(/\/+$/, "");
     this.headers = {
       "Content-Type": "application/json",
       "Authorization": `Bearer ${config.apiKey}`,
     };
     this.session = new SessionManager(this.baseUrl, this.headers);
+    this.entities = new EntityManager(this.baseUrl, this.headers);
+  }
+}
+
+class EntityManager {
+  private readonly baseUrl: string;
+  private readonly headers: Record<string, string>;
+
+  constructor(baseUrl: string, headers: Record<string, string>) {
+    this.baseUrl = baseUrl;
+    this.headers = headers;
+  }
+
+  /** Generate and persist a reusable entity image. This is a billable image generation. */
+  async create(options: CreateEntityOptions): Promise<Entity> {
+    const body = {
+      key: options.key,
+      name: options.name,
+      type: options.type,
+      prompt: options.prompt,
+      model: options.model,
+      image_config: options.config,
+    };
+    const res = await fetch(`${this.baseUrl}/v1/entities`, {
+      method: "POST",
+      headers: this.headers,
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) {
+      const error = await res.text();
+      throw new OpenPixlError(res.status, `Failed to create entity: ${error}`);
+    }
+    return res.json() as Promise<Entity>;
+  }
+
+  async list(): Promise<{ entities: Entity[] }> {
+    const res = await fetch(`${this.baseUrl}/v1/entities`, {
+      method: "GET",
+      headers: this.headers,
+    });
+    if (!res.ok) {
+      const error = await res.text();
+      throw new OpenPixlError(res.status, `Failed to list entities: ${error}`);
+    }
+    return res.json() as Promise<{ entities: Entity[] }>;
+  }
+
+  async get(uid: string): Promise<Entity> {
+    const res = await fetch(`${this.baseUrl}/v1/entities/${encodeURIComponent(uid)}`, {
+      method: "GET",
+      headers: this.headers,
+    });
+    if (!res.ok) {
+      const error = await res.text();
+      throw new OpenPixlError(res.status, `Failed to get entity: ${error}`);
+    }
+    return res.json() as Promise<Entity>;
+  }
+
+  async delete(uid: string): Promise<void> {
+    const res = await fetch(`${this.baseUrl}/v1/entities/${encodeURIComponent(uid)}`, {
+      method: "DELETE",
+      headers: this.headers,
+    });
+    if (!res.ok) {
+      const error = await res.text();
+      throw new OpenPixlError(res.status, `Failed to delete entity: ${error}`);
+    }
   }
 }
 
@@ -38,6 +109,8 @@ class SessionManager {
     const body = {
       model: options.model,
       entities: options.entities,
+      entity_keys: options.entityKeys,
+      entity_uids: options.entityUids,
       image_config: options.config,
     };
 

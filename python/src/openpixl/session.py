@@ -4,7 +4,7 @@ from typing import Any, Dict, List, Optional
 
 import requests
 
-from .types import GenerateResult, SessionState
+from .types import Entity, GenerateResult, SessionState
 
 REQUEST_TIMEOUT_SECONDS = 130
 
@@ -37,7 +37,7 @@ class Session:
         self._http = http
 
     def generate(self, prompt: str, entity_state: Optional[List[str]] = None) -> GenerateResult:
-        """Generate an image. Use `entity<id>` in the prompt to refer to entities."""
+        """Generate an image. Use `entity<key>` to refer to saved entities."""
         body: Dict[str, Any] = {"prompt": prompt}
         if entity_state:
             body["entity_state"] = entity_state
@@ -50,14 +50,21 @@ class Session:
         )
         return GenerateResult.from_dict(response.json())
 
-    def add_entity(self, entity: Dict[str, Any]) -> Dict[str, Any]:
-        """Add a character, background or style. Earlier generations are kept."""
+    def add_entity(self, entity: Any) -> Dict[str, Any]:
+        """Attach a saved entity by key (or UID fallback) or add legacy context."""
+        body = {"entity_uid": entity} if isinstance(entity, str) else entity
+        if isinstance(entity, Entity):
+            body = {"entity_key": entity.key}
+        if isinstance(entity, dict) and entity.get("key"):
+            body = {"entity_key": entity["key"]}
+        elif isinstance(entity, dict) and entity.get("uid"):
+            body = {"entity_uid": entity["uid"]}
         response = request(
             self._http,
             "POST",
             f"{self._base_url}/v1/sessions/{self.session_id}/entities",
             "Failed to add entity",
-            entity,
+            body,
         )
         return response.json()
 

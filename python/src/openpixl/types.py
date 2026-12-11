@@ -24,6 +24,30 @@ class UsageResult:
     credits: str
     """Credits (USD) charged to the organization owner, as an exact decimal string."""
     latency_ms: int
+    user_cost_usd: Optional[float] = None
+
+
+@dataclass
+class Entity:
+    uid: str
+    key: str
+    name: str
+    type: str
+    prompt: str
+    image: Optional[ImageResult]
+    created_at: str
+    updated_at: str
+    usage: Optional[UsageResult] = None
+    job_id: Optional[str] = None
+
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> "Entity":
+        values = dict(data)
+        if values.get("image"):
+            values["image"] = _build(ImageResult, values["image"])
+        if values.get("usage"):
+            values["usage"] = _build(UsageResult, values["usage"])
+        return _build(cls, values)
 
 
 @dataclass
@@ -50,6 +74,8 @@ class SessionState:
     model: str
     created_at: str
     entities: List[Dict[str, Any]] = field(default_factory=list)
+    entity_keys: List[str] = field(default_factory=list)
+    entity_uids: List[str] = field(default_factory=list)
     image_config: Optional[Dict[str, Any]] = None
     generations: List[Dict[str, Any]] = field(default_factory=list)
 

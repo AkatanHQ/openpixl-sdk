@@ -3,6 +3,8 @@ import type {
   GenerateOptions,
   GenerateResult,
   ImageResult,
+  EntityReference,
+  SessionEntity,
   SessionState,
   UsageResult,
 } from "./types.js";
@@ -26,7 +28,7 @@ export class Session {
    * Generate an image within this session context.
    * Blocks until the AI provider returns the result.
    *
-   * @param prompt - The scene description. Use `entity<id>` to reference entities.
+   * @param prompt - The scene description. Use `entity<key>` for saved entities.
    * @param entityState - Optional array of entity state descriptions.
    * @returns The generated image with usage information.
    */
@@ -49,14 +51,27 @@ export class Session {
   }
 
   /**
-   * Add another entity (character, background or style) to this session.
+   * Attach a saved entity by key (or UID fallback) or add legacy session-only context.
    * Earlier generations are kept; later ones can use the new entity.
    */
-  async addEntity(entity: Entity & { id: string }): Promise<{ session_id: string; entities: Entity[] }> {
+  async addEntity(
+    entity: string | Entity | EntityReference | SessionEntity,
+  ): Promise<{
+    session_id: string;
+    entity_keys?: string[];
+    entity_uids?: string[];
+    entities?: SessionEntity[];
+  }> {
     const res = await fetch(`${this.baseUrl}/v1/sessions/${this.sessionId}/entities`, {
       method: "POST",
       headers: this.headers,
-      body: JSON.stringify(entity),
+      body: JSON.stringify(typeof entity === "string"
+        ? { entity_uid: entity }
+        : "key" in entity
+          ? { entity_key: entity.key }
+          : "uid" in entity
+          ? { entity_uid: entity.uid }
+          : entity),
     });
 
     if (!res.ok) {
@@ -64,7 +79,12 @@ export class Session {
       throw new OpenPixlError(res.status, `Failed to add entity: ${error}`);
     }
 
-    return res.json() as Promise<{ session_id: string; entities: Entity[] }>;
+    return res.json() as Promise<{
+      session_id: string;
+      entity_keys?: string[];
+      entity_uids?: string[];
+      entities?: SessionEntity[];
+    }>;
   }
 
   /**
