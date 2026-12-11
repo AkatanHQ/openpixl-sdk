@@ -131,8 +131,32 @@ const second = await openpixl.session.create({
 });
 ```
 
-The SDK also provides `openpixl.entities.list()`, `.get(uid)`, and
-`.delete(uid)`. Deleting an entity unlinks it from sessions and deletes its
+The SDK also provides `openpixl.entities.list()`, `.get(key)`, and
+`.update(key, options)` as the default lookup and update methods. These use the
+organization-unique key in the organization identified by the API key. For the
+UID fallback, use `.getByUid(uid)` and `.updateByUid(uid, options)`; the explicit
+`.getByKey(key)` and `.updateByKey(key, options)` aliases are also available.
+Deletion remains UID-based with `.delete(uid)` / `.deleteByUid(uid)`. Metadata
+updates are not billable and do not replace the stored image. To regenerate it,
+pass `regenerateImage: true` and a `model`; this creates a new billable
+reference image. Linked sessions continue to use the entity and see its latest
+values:
+
+```javascript
+await openpixl.entities.update("luna", {
+  name: "Luna the Fox",
+  prompt: "A small orange fox wearing a green scarf, full body",
+});
+
+await openpixl.entities.update("luna", {
+  prompt: "A small orange fox wearing a green scarf, full body",
+  regenerateImage: true,
+  model: "openai/gpt-image-2.5-flare",
+});
+```
+
+Changing `key` keeps the entity UID and session links unchanged, but use the
+new key in prompts. Deleting an entity unlinks it from sessions and deletes its
 stored image when no other entity uses it.
 
 Legacy session-only entities can still be passed as `entities` to
@@ -183,7 +207,9 @@ const nextScene = await resumed.generate("entity<luna> beside a campfire");
 |---|---|
 | `new OpenPixl({ apiKey })` | `OpenPixl(api_key=...)` |
 | `openpixl.entities.create({ name, type, prompt, model, config })` | `openpixl.entities.create(name=..., prompt=..., model=..., config=...)` |
-| `openpixl.entities.list()` / `.get(uid)` / `.delete(uid)` | `openpixl.entities.list()` / `.get(uid)` / `.delete(uid)` |
+| `openpixl.entities.get(key)` / `.update(key, options)` | `openpixl.entities.get(key)` / `.update(key, ...)` |
+| `openpixl.entities.getByUid(uid)` / `.updateByUid(uid, options)` / `.deleteByUid(uid)` | `openpixl.entities.get_by_uid(uid)` / `.update_by_uid(uid, ...)` / `.delete_by_uid(uid)` |
+| `openpixl.entities.list()` / `.getByKey(key)` / `.updateByKey(key, options)` / `.delete(uid)` | `openpixl.entities.list()` / `.get_by_key(key)` / `.update_by_key(key, ...)` / `.delete(uid)` |
 | `openpixl.session.create({ model, entityKeys, entityUids, entities, config })` | `openpixl.session.create(model=..., entity_keys=..., entity_uids=..., entities=..., config=...)` |
 | `openpixl.session.resume(sessionId)` | `openpixl.session.resume(session_id)` |
 | `session.generate(prompt, entityState?)` | `session.generate(prompt, entity_state=None)` |
@@ -227,6 +253,21 @@ npm run test:entities -- --confirm-paid
 Add `--keep` to leave the entity and sessions for inspection. The script blocks
 the production API host and requires `--allow-remote` for a non-local staging
 host.
+
+### Simple local flow
+
+For the basic create-entity, create-session, and generate-scene flow, run:
+
+```bash
+export OPENPIXL_API_KEY="your-development-api-key"
+export OPENPIXL_API_BASE_URL="http://localhost:4000/api/openpixl"
+npm run dev:entities
+```
+
+This leaves the entity and session in development for inspection. The default
+entity key is `luna`; set `OPENPIXL_ENTITY_KEY` to use a different key if you
+run it again. It makes two billable image generations and refuses non-local
+API hosts.
 
 ## Links
 

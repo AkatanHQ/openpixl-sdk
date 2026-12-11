@@ -156,3 +156,83 @@ def test_reusable_entity_create_links_by_key_with_uid_fallback(calls):
         "entity_uids": [payload["uid"]],
     }
     assert calls[3][2] == {"entity_uid": payload["uid"]}
+
+
+def test_entity_update_metadata_and_explicit_image_regeneration(calls):
+    uid = "c13a8c61-80e5-4d46-963e-8cc92be4b955"
+    payload = {
+        "uid": uid,
+        "key": "luna",
+        "name": "Luna the Fox",
+        "type": "character",
+        "prompt": "A red fox",
+        "image": None,
+        "created_at": "now",
+        "updated_at": "now",
+    }
+    calls.responses.extend([FakeResponse(payload=payload), FakeResponse(payload=payload)])
+    entities = OpenPixl("test-key", base_url="http://localhost:4000/api/openpixl").entities
+
+    entities.update_by_uid(uid, name="Luna the Fox", prompt="A red fox")
+    entities.update_by_uid(
+        uid,
+        prompt="A red fox",
+        regenerate_image=True,
+        model="openai/gpt-image-2.5-flare",
+        config={"size": "1024x1024", "quality": "low"},
+    )
+
+    assert [(method, url) for method, url, _, _ in calls] == [
+        ("PATCH", f"http://localhost:4000/api/openpixl/v1/entities/{uid}"),
+        ("PATCH", f"http://localhost:4000/api/openpixl/v1/entities/{uid}"),
+    ]
+    assert calls[0][2] == {
+        "name": "Luna the Fox",
+        "prompt": "A red fox",
+        "regenerate_image": False,
+    }
+    assert calls[1][2] == {
+        "prompt": "A red fox",
+        "regenerate_image": True,
+        "model": "openai/gpt-image-2.5-flare",
+        "image_config": {"size": "1024x1024", "quality": "low"},
+    }
+
+
+def test_entity_key_is_default_for_get_update_and_uid_remains_secondary(calls):
+    payload = {
+        "uid": "c13a8c61-80e5-4d46-963e-8cc92be4b955",
+        "key": "luna",
+        "name": "Luna",
+        "type": "character",
+        "prompt": "An orange fox",
+        "image": None,
+        "created_at": "now",
+        "updated_at": "now",
+    }
+    calls.responses.extend([
+        FakeResponse(payload=payload),
+        FakeResponse(payload=payload),
+        FakeResponse(payload=payload),
+        FakeResponse(payload=payload),
+        FakeResponse(payload=payload),
+        FakeResponse(),
+    ])
+    entities = OpenPixl("test-key", base_url="http://localhost:4000/api/openpixl").entities
+
+    assert entities.get("luna").uid == payload["uid"]
+    assert entities.get_by_key("luna").uid == payload["uid"]
+    assert entities.get_by_uid(payload["uid"]).uid == payload["uid"]
+    entities.update("luna", name="Luna")
+    entities.update_by_uid(payload["uid"], name="Luna")
+    entities.delete_by_uid(payload["uid"])
+
+    assert [(method, url) for method, url, _, _ in calls] == [
+        ("GET", "http://localhost:4000/api/openpixl/v1/entities/by-key/luna"),
+        ("GET", "http://localhost:4000/api/openpixl/v1/entities/by-key/luna"),
+        ("GET", f"http://localhost:4000/api/openpixl/v1/entities/{payload['uid']}"),
+        ("PATCH", "http://localhost:4000/api/openpixl/v1/entities/by-key/luna"),
+        ("PATCH", f"http://localhost:4000/api/openpixl/v1/entities/{payload['uid']}"),
+        ("DELETE", f"http://localhost:4000/api/openpixl/v1/entities/{payload['uid']}"),
+    ]
+    assert calls[3][2] == {"name": "Luna", "regenerate_image": False}

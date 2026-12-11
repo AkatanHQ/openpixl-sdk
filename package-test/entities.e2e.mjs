@@ -69,8 +69,9 @@ try {
   const listed = await openpixl.entities.list();
   assert.ok(listed.entities.some((item) => item.uid === entity.uid));
   assert.equal(Object.hasOwn(listed.entities.find((item) => item.uid === entity.uid), "id"), false);
-  assert.equal((await openpixl.entities.get(entity.uid)).uid, entity.uid);
-  console.log("PASS entity list/get use the public uid");
+  assert.equal((await openpixl.entities.get(entity.key)).uid, entity.uid);
+  assert.equal((await openpixl.entities.getByUid(entity.uid)).uid, entity.uid);
+  console.log("PASS entity lookup defaults to key and supports UID fallback");
 
   await assert.rejects(
     () => openpixl.session.create({

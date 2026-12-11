@@ -12,7 +12,7 @@ if (!["localhost", "127.0.0.1", "::1", "[::1]"].includes(hostname)) {
 }
 
 const openpixl = new OpenPixl({ apiKey, baseUrl });
-const entityKey = process.env.OPENPIXL_ENTITY_KEY ?? "luna";
+const entityKey = "luna";
 
 console.log("This flow makes two billable image generations on the local development API.");
 
@@ -32,6 +32,7 @@ const session = await openpixl.session.create({
 const scene = await session.generate(`entity<${luna.key}> in a sunny meadow`);
 
 console.log("Entity UID:", luna.uid);
+console.log("Entity key:", luna.key);
 console.log("Session ID:", session.sessionId);
 console.log("Scene image:", scene.image.url);
 console.log("Credits used:", scene.usage.credits);

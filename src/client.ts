@@ -4,6 +4,7 @@ import type {
   OpenPixlConfig,
   CreateEntityOptions,
   CreateSessionOptions,
+  UpdateEntityOptions,
   Entity,
 } from "./types.js";
 
@@ -68,7 +69,13 @@ class EntityManager {
     return res.json() as Promise<{ entities: Entity[] }>;
   }
 
-  async get(uid: string): Promise<Entity> {
+  /** Get an entity by its key in the organization associated with this API key. */
+  async get(key: string): Promise<Entity> {
+    return this.getByKey(key);
+  }
+
+  /** UID fallback for callers that need the entity's stable public identifier. */
+  async getByUid(uid: string): Promise<Entity> {
     const res = await fetch(`${this.baseUrl}/v1/entities/${encodeURIComponent(uid)}`, {
       method: "GET",
       headers: this.headers,
@@ -80,6 +87,70 @@ class EntityManager {
     return res.json() as Promise<Entity>;
   }
 
+  async getByKey(key: string): Promise<Entity> {
+    const res = await fetch(`${this.baseUrl}/v1/entities/by-key/${encodeURIComponent(key)}`, {
+      method: "GET",
+      headers: this.headers,
+    });
+    if (!res.ok) {
+      const error = await res.text();
+      throw new OpenPixlError(res.status, `Failed to get entity by key: ${error}`);
+    }
+    return res.json() as Promise<Entity>;
+  }
+
+  /** Update by organization-scoped key; image regeneration is explicit and billable. */
+  async update(key: string, options: UpdateEntityOptions): Promise<Entity> {
+    return this.updateByKey(key, options);
+  }
+
+  /** UID fallback for entity updates. */
+  async updateByUid(uid: string, options: UpdateEntityOptions): Promise<Entity> {
+    const body = {
+      key: options.key,
+      name: options.name,
+      type: options.type,
+      prompt: options.prompt,
+      regenerate_image: options.regenerateImage,
+      model: options.model,
+      image_config: options.config,
+    };
+    const res = await fetch(`${this.baseUrl}/v1/entities/${encodeURIComponent(uid)}`, {
+      method: "PATCH",
+      headers: this.headers,
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) {
+      const error = await res.text();
+      throw new OpenPixlError(res.status, `Failed to update entity: ${error}`);
+    }
+    return res.json() as Promise<Entity>;
+  }
+
+  /** Update an entity addressed by its organization-unique key. */
+  async updateByKey(key: string, options: UpdateEntityOptions): Promise<Entity> {
+    const body = {
+      key: options.key,
+      name: options.name,
+      type: options.type,
+      prompt: options.prompt,
+      regenerate_image: options.regenerateImage,
+      model: options.model,
+      image_config: options.config,
+    };
+    const res = await fetch(`${this.baseUrl}/v1/entities/by-key/${encodeURIComponent(key)}`, {
+      method: "PATCH",
+      headers: this.headers,
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) {
+      const error = await res.text();
+      throw new OpenPixlError(res.status, `Failed to update entity by key: ${error}`);
+    }
+    return res.json() as Promise<Entity>;
+  }
+
+  /** Delete by UID; entity keys are intentionally not accepted for deletion. */
   async delete(uid: string): Promise<void> {
     const res = await fetch(`${this.baseUrl}/v1/entities/${encodeURIComponent(uid)}`, {
       method: "DELETE",
@@ -89,6 +160,10 @@ class EntityManager {
       const error = await res.text();
       throw new OpenPixlError(res.status, `Failed to delete entity: ${error}`);
     }
+  }
+
+  async deleteByUid(uid: string): Promise<void> {
+    return this.delete(uid);
   }
 }
 

@@ -19,6 +19,14 @@ globalThis.fetch = async (url, options = {}) => {
     text: async () => "",
     json: async () => {
       if (String(url).endsWith("/v1/entities")) return entity;
+      if (String(url).endsWith("/v1/entities/by-key/luna")) {
+        return options.method === "PATCH"
+          ? { ...entity, name: "Luna the Fox", prompt: "A red fox" }
+          : entity;
+      }
+      if (String(url).endsWith(`/v1/entities/${entity.uid}`)) {
+        return { ...entity, name: "Luna the Fox", prompt: "A red fox" };
+      }
       if (String(url).endsWith("/v1/sessions")) return { session_id: "sess_test" };
       return {
         session_id: "sess_test",
@@ -40,6 +48,11 @@ const savedEntity = await openpixl.entities.create({
 });
 assert.equal(savedEntity.uid, entity.uid);
 assert.equal(Object.hasOwn(savedEntity, "id"), false);
+const updatedEntity = await openpixl.entities.update(savedEntity.key, {
+  name: "Luna the Fox",
+  prompt: "A red fox",
+});
+assert.equal(updatedEntity.name, "Luna the Fox");
 
 const session = await openpixl.session.create({
   model: "test-model",
@@ -51,13 +64,24 @@ await openpixl.session.create({
 });
 await session.generate("smoke test");
 await session.addEntity(savedEntity);
+const keyedEntity = await openpixl.entities.get("luna");
+assert.equal(keyedEntity.uid, entity.uid);
+const uidEntity = await openpixl.entities.getByUid(savedEntity.uid);
+assert.equal(uidEntity.uid, entity.uid);
+await openpixl.entities.updateByUid(savedEntity.uid, { name: "Luna the Fox" });
+await openpixl.entities.deleteByUid(savedEntity.uid);
 
 assert.deepEqual(requests.map(({ url }) => url), [
   "http://localhost:4000/api/openpixl/v1/entities",
+  "http://localhost:4000/api/openpixl/v1/entities/by-key/luna",
   "http://localhost:4000/api/openpixl/v1/sessions",
   "http://localhost:4000/api/openpixl/v1/sessions",
   "http://localhost:4000/api/openpixl/v1/sessions/sess_test/generate",
   "http://localhost:4000/api/openpixl/v1/sessions/sess_test/entities",
+  "http://localhost:4000/api/openpixl/v1/entities/by-key/luna",
+  `http://localhost:4000/api/openpixl/v1/entities/${entity.uid}`,
+  `http://localhost:4000/api/openpixl/v1/entities/${entity.uid}`,
+  `http://localhost:4000/api/openpixl/v1/entities/${entity.uid}`,
 ]);
 assert.deepEqual(JSON.parse(requests[0].options.body), {
   key: "luna",
@@ -66,14 +90,26 @@ assert.deepEqual(JSON.parse(requests[0].options.body), {
   prompt: "An orange fox",
   model: "openai/gpt-image-2.5-flare",
 });
+assert.equal(requests[1].options.method, "PATCH");
 assert.deepEqual(JSON.parse(requests[1].options.body), {
-  model: "test-model",
-  entity_keys: ["luna"],
+  name: "Luna the Fox",
+  prompt: "A red fox",
 });
 assert.deepEqual(JSON.parse(requests[2].options.body), {
   model: "test-model",
+  entity_keys: ["luna"],
+});
+assert.deepEqual(JSON.parse(requests[3].options.body), {
+  model: "test-model",
   entity_uids: [savedEntity.uid],
 });
-assert.deepEqual(JSON.parse(requests[4].options.body), { entity_key: "luna" });
+assert.deepEqual(JSON.parse(requests[5].options.body), { entity_key: "luna" });
+assert.deepEqual(requests.slice(6).map(({ options }) => options.method), [
+  "GET",
+  "GET",
+  "PATCH",
+  "DELETE",
+]);
+assert.deepEqual(JSON.parse(requests[8].options.body), { name: "Luna the Fox" });
 
-console.log("The SDK attaches entities by key and supports UID fallback.");
+console.log("The SDK defaults entity get/update to keys and retains UID methods.");

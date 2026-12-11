@@ -58,6 +58,18 @@ export interface CreateEntityOptions {
   config?: ImageConfig;
 }
 
+export interface UpdateEntityOptions {
+  key?: string;
+  name?: string;
+  type?: EntityType;
+  prompt?: string;
+  /** Regenerate the stored reference image; this is a billable image generation. */
+  regenerateImage?: boolean;
+  /** Required when regenerateImage is true. */
+  model?: string;
+  config?: ImageConfig;
+}
+
 export interface GenerateOptions {
   prompt: string;
   entity_state?: string[];

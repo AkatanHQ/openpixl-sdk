@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from typing import Any, Dict, List, Optional
+from urllib.parse import quote
 
 import requests
 
@@ -50,12 +51,127 @@ class EntityManager:
         )
         return [Entity.from_dict(item) for item in response.json()["entities"]]
 
-    def get(self, uid: str) -> Entity:
+    def get(self, key: str) -> Entity:
+        """Get an entity by its organization-unique key."""
+        return self.get_by_key(key)
+
+    def get_by_uid(self, uid: str) -> Entity:
         response = request(
             self._http,
             "GET",
             f"{self._base_url}/v1/entities/{uid}",
             "Failed to get entity",
+        )
+        return Entity.from_dict(response.json())
+
+    def get_by_key(self, key: str) -> Entity:
+        response = request(
+            self._http,
+            "GET",
+            f"{self._base_url}/v1/entities/by-key/{quote(key, safe='')}",
+            "Failed to get entity by key",
+        )
+        return Entity.from_dict(response.json())
+
+    def update(
+        self,
+        entity_key: str,
+        *,
+        key: Optional[str] = None,
+        name: Optional[str] = None,
+        type: Optional[str] = None,
+        prompt: Optional[str] = None,
+        regenerate_image: bool = False,
+        model: Optional[str] = None,
+        config: Optional[Dict[str, Any]] = None,
+    ) -> Entity:
+        """Update an entity by key; image regeneration is explicit and billable."""
+        return self.update_by_key(
+            entity_key,
+            key=key,
+            name=name,
+            type=type,
+            prompt=prompt,
+            regenerate_image=regenerate_image,
+            model=model,
+            config=config,
+        )
+
+    def update_by_uid(
+        self,
+        uid: str,
+        *,
+        key: Optional[str] = None,
+        name: Optional[str] = None,
+        type: Optional[str] = None,
+        prompt: Optional[str] = None,
+        regenerate_image: bool = False,
+        model: Optional[str] = None,
+        config: Optional[Dict[str, Any]] = None,
+    ) -> Entity:
+        """Update entity metadata by UID; image regeneration is explicit and billable."""
+        return self._update(
+            f"{self._base_url}/v1/entities/{quote(uid, safe='')}",
+            key=key,
+            name=name,
+            type=type,
+            prompt=prompt,
+            regenerate_image=regenerate_image,
+            model=model,
+            config=config,
+        )
+
+    def update_by_key(
+        self,
+        entity_key: str,
+        *,
+        key: Optional[str] = None,
+        name: Optional[str] = None,
+        type: Optional[str] = None,
+        prompt: Optional[str] = None,
+        regenerate_image: bool = False,
+        model: Optional[str] = None,
+        config: Optional[Dict[str, Any]] = None,
+    ) -> Entity:
+        """Update entity metadata by its organization-unique key."""
+        return self._update(
+            f"{self._base_url}/v1/entities/by-key/{quote(entity_key, safe='')}",
+            key=key,
+            name=name,
+            type=type,
+            prompt=prompt,
+            regenerate_image=regenerate_image,
+            model=model,
+            config=config,
+        )
+
+    def _update(
+        self,
+        url: str,
+        *,
+        key: Optional[str],
+        name: Optional[str],
+        type: Optional[str],
+        prompt: Optional[str],
+        regenerate_image: bool,
+        model: Optional[str],
+        config: Optional[Dict[str, Any]],
+    ) -> Entity:
+        body = {
+            "key": key,
+            "name": name,
+            "type": type,
+            "prompt": prompt,
+            "regenerate_image": regenerate_image,
+            "model": model,
+            "image_config": config,
+        }
+        response = request(
+            self._http,
+            "PATCH",
+            url,
+            "Failed to update entity",
+            {key: value for key, value in body.items() if value is not None},
         )
         return Entity.from_dict(response.json())
 
@@ -66,6 +182,9 @@ class EntityManager:
             f"{self._base_url}/v1/entities/{uid}",
             "Failed to delete entity",
         )
+
+    def delete_by_uid(self, uid: str) -> None:
+        self.delete(uid)
 
 
 class SessionManager:
