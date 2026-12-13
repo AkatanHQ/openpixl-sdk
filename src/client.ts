@@ -44,6 +44,8 @@ class EntityManager {
       type: options.type,
       prompt: options.prompt,
       model: options.model,
+      style_key: options.styleKey,
+      image: options.image,
       image_config: options.config,
     };
     const res = await fetch(`${this.baseUrl}/v1/entities`, {
@@ -114,6 +116,7 @@ class EntityManager {
       prompt: options.prompt,
       regenerate_image: options.regenerateImage,
       model: options.model,
+      style_key: options.styleKey,
       image_config: options.config,
     };
     const res = await fetch(`${this.baseUrl}/v1/entities/${encodeURIComponent(uid)}`, {
@@ -137,6 +140,7 @@ class EntityManager {
       prompt: options.prompt,
       regenerate_image: options.regenerateImage,
       model: options.model,
+      style_key: options.styleKey,
       image_config: options.config,
     };
     const res = await fetch(`${this.baseUrl}/v1/entities/by-key/${encodeURIComponent(key)}`, {
@@ -202,6 +206,7 @@ class SessionManager {
         type: entity.type,
         prompt: entity.prompt,
         model: entity.model,
+        image: entity.image,
         image_config: entity.config,
       })),
       entity_keys: options.entityKeys,

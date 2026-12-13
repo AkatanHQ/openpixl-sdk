@@ -14,6 +14,8 @@ export interface Entity {
   type: EntityType;
   prompt: string;
   image: ImageResult | null;
+  /** UID of the style entity the image was drawn in; `null` for styles. */
+  style_uid?: string | null;
   created_at: string;
   updated_at: string;
   usage?: UsageResult;
@@ -47,10 +49,15 @@ export interface CreateEntityOptions {
   type?: EntityType;
   prompt: string;
   model: string;
+  /** Key of a saved style entity to draw in. Without it a new style is generated first (billable). */
+  styleKey?: string;
+  /** Styles only: your own style picture (public URL or image data URL). It is stored as is, at no cost. */
+  image?: string;
   config?: ImageConfig;
 }
 
-export type CreateSessionEntityOptions = Omit<CreateEntityOptions, "key"> & { key: string };
+/** Entities created with a session share its style, so they take no `styleKey`. */
+export type CreateSessionEntityOptions = Omit<CreateEntityOptions, "key" | "styleKey"> & { key: string };
 
 export interface UpdateEntityOptions {
   key?: string;
@@ -61,6 +68,8 @@ export interface UpdateEntityOptions {
   regenerateImage?: boolean;
   /** Required when regenerateImage is true. */
   model?: string;
+  /** Redraw in this style; by default the entity keeps the one it was drawn in. */
+  styleKey?: string;
   config?: ImageConfig;
 }
 
@@ -98,6 +107,8 @@ export interface SessionState {
   entity_uids: string[];
   image_config: ImageConfig | null;
   created_at: string;
+  /** Everything charged in the session, including its style and entity images. */
+  usage?: Pick<UsageResult, "cost_usd" | "user_cost_usd" | "credits">;
   generations: Array<{
     prompt: string;
     entity_state: string[] | null;

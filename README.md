@@ -2,13 +2,58 @@
 
 Official JavaScript/TypeScript SDK for the OpenPixl image generation API. Create
 sessions with reusable characters, backgrounds and styles, then generate scenes
-that build on the session's visual history.
+that stay consistent with them.
 
 - Persistent sessions and resumable generation history
 - Multiple image models through one API
 - Character, background and style references
 - TypeScript declarations included
 - Apache-2.0 licensed
+
+## How generation works
+
+1. **Style.** Each session has one style image.
+2. **Entities.** Every character and background image is generated with the style image as its reference, in parallel.
+3. **Scenes.** A scene uses the style image plus the images of the entities named in the prompt with
+   `entity<key>`, or all of the session's entities if it names none. Earlier scenes are not used as
+   references, so you can generate scenes in parallel.
+
+Anything missing is generated first: the style, an entity's image, an `entity<key>` that does not exist
+yet (check your spelling, a typo creates a new entity), or a main subject for a session without entities.
+Each of these is a billable image generation.
+
+To choose the style, pass an entity with `type: "style"` when you create the session. Otherwise one is
+derived from your entity descriptions or your first prompt.
+
+To use your own style picture, give the style entity an `image` (a public URL or an image data URL).
+It is stored as it is and costs nothing.
+
+```javascript
+const session = await openpixl.session.create({
+  model: "google/nano-banana-2-lite",
+  entities: [
+    {
+      key: "watercolor",
+      name: "Watercolor",
+      type: "style",
+      prompt: "Soft watercolor children's book illustration with thin ink outlines",
+      model: "google/nano-banana-2-lite",
+    },
+    {
+      key: "luna",
+      name: "Luna",
+      type: "character",
+      prompt: "A small orange fox wearing a blue scarf, full body",
+      model: "google/nano-banana-2-lite",
+    },
+  ],
+});
+
+const [meadow, forest] = await Promise.all([
+  session.generate("entity<luna> in a sunny meadow"),
+  session.generate("entity<luna> walking through a forest"),
+]);
+```
 
 ## Install
 
@@ -94,8 +139,11 @@ session.destroy()  # Optional: deletes the session and its history.
 ## Reusable entities
 
 `entities.create()` generates and stores an organization-wide entity image.
-OpenPixl appends "make everything else transparent in the background." to the
-image prompt and stores the result with transparency-preserving PNG encoding.
+Characters are drawn alone on a plain white background; backgrounds keep their
+scenery. Images are stored as PNG. A character or background is drawn in a style:
+pass `styleKey` (Python: `style_key`) to reuse a saved style entity. Without it,
+`entities.create()` generates a new style first, which is billed too. Entities
+created together in `session.create()` share the session's style.
 Entity image creation is a billable generation. The returned `uid` is the
 public identifier; the database ID is never exposed. An optional `key` is a
 readable prompt alias and is unique within the organization. Reusing a key in
@@ -145,6 +193,25 @@ regenerate it, pass `regenerateImage: true` and a `model`; this creates a new
 billable reference image. Linked sessions continue to use the entity and see
 its latest values:
 
+Reuse one style across standalone entities:
+
+```javascript
+await openpixl.entities.create({
+  key: "watercolor",
+  name: "Watercolor",
+  type: "style",
+  prompt: "Soft watercolor illustration with thin ink outlines",
+  model: "google/nano-banana-2-lite",
+});
+await openpixl.entities.create({
+  key: "milo",
+  name: "Milo",
+  prompt: "A round grey owl with big glasses, full body",
+  model: "google/nano-banana-2-lite",
+  styleKey: "watercolor",
+});
+```
+
 ```javascript
 await openpixl.entities.update("luna", {
   name: "Luna the Fox",
@@ -167,9 +234,9 @@ stored image when no other entity uses it.
 All entities are organization-wide records. Create them with `entities.create`
 or as nested `entities` in `session.create`; attach existing entities with
 `entityKeys` / `entityUids`. `session.addEntity()` only accepts a saved
-entity key or UID. Each `generate` call waits for the image to finish. Calls
-made in sequence can use the session's earlier images as visual context.
-Generation charges the organization's OpenPixl balance.
+entity key or UID. Each `generate` call waits for the image to finish; calls
+can run in parallel. The first call of a session takes longer if a style or
+entity has to be generated. Generation charges the organization's OpenPixl balance.
 
 ### Resume a session
 
@@ -199,6 +266,8 @@ const nextScene = await resumed.generate("entity<luna> beside a campfire");
 `generate` returns a result with `image.url`, `image.width`, `image.height`,
 `usage.credits`, `usage.latency_ms`, `job_id`, and `session_id`. The `credits`
 value is a decimal string representing the USD amount charged.
+`usage` adds up everything generated for that call. A session's total, including its style and
+entity images, is in `usage` of `getState()` (Python: `get_state().usage`).
 
 Failed requests throw `OpenPixlError`. Read `error.statusCode` in JavaScript or
 `error.status_code` in Python for the HTTP status.
@@ -248,6 +317,20 @@ The script builds the SDK first, then leaves the entity and session in
 development for inspection. It uses a unique `luna-<uuid>` key by default;
 set `OPENPIXL_ENTITY_KEY` to an unused key if you want to choose one. It makes
 two billable image generations and refuses non-local API hosts.
+
+### Style, entity and scene flow
+
+Two examples of the same flow:
+
+```bash
+export OPENPIXL_API_KEY="your-development-api-key"
+node ./test-scripts/flow.dev.mjs      # everything in one session.create() call
+node ./test-scripts/separate.dev.mjs  # style, entities, session and scenes one by one
+```
+
+Both make billable image generations and refuse non-local API hosts. To use your own style,
+set `STYLE_IMAGE` (a file or URL) or `STYLE_WORDS` at the top of the script; leave both empty
+to have a style generated. `OPENPIXL_MODEL` sets the model.
 
 ## Links
 

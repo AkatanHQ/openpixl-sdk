@@ -23,14 +23,22 @@ class EntityManager:
         type: str = "character",
         key: Optional[str] = None,
         config: Optional[Dict[str, Any]] = None,
+        style_key: Optional[str] = None,
+        image: Optional[str] = None,
     ) -> Entity:
-        """Generate and persist a reusable entity image; this is billable."""
+        """Generate and persist a reusable entity image; this is billable.
+
+        ``style_key`` names a saved style to draw in; without it a new style is generated first.
+        ``image`` (styles only) is your own style picture as a public URL or data URL; it is free.
+        """
         body = {
             "key": key,
             "name": name,
             "type": type,
             "prompt": prompt,
             "model": model,
+            "style_key": style_key,
+            "image": image,
             "image_config": config,
         }
         response = request(
@@ -84,6 +92,7 @@ class EntityManager:
         regenerate_image: bool = False,
         model: Optional[str] = None,
         config: Optional[Dict[str, Any]] = None,
+        style_key: Optional[str] = None,
     ) -> Entity:
         """Update an entity by key; image regeneration is explicit and billable."""
         return self.update_by_key(
@@ -95,6 +104,7 @@ class EntityManager:
             regenerate_image=regenerate_image,
             model=model,
             config=config,
+            style_key=style_key,
         )
 
     def update_by_uid(
@@ -108,6 +118,7 @@ class EntityManager:
         regenerate_image: bool = False,
         model: Optional[str] = None,
         config: Optional[Dict[str, Any]] = None,
+        style_key: Optional[str] = None,
     ) -> Entity:
         """Update entity metadata by UID; image regeneration is explicit and billable."""
         return self._update(
@@ -119,6 +130,7 @@ class EntityManager:
             regenerate_image=regenerate_image,
             model=model,
             config=config,
+            style_key=style_key,
         )
 
     def update_by_key(
@@ -132,6 +144,7 @@ class EntityManager:
         regenerate_image: bool = False,
         model: Optional[str] = None,
         config: Optional[Dict[str, Any]] = None,
+        style_key: Optional[str] = None,
     ) -> Entity:
         """Update entity metadata by its organization-unique key."""
         return self._update(
@@ -143,6 +156,7 @@ class EntityManager:
             regenerate_image=regenerate_image,
             model=model,
             config=config,
+            style_key=style_key,
         )
 
     def _update(
@@ -156,6 +170,7 @@ class EntityManager:
         regenerate_image: bool,
         model: Optional[str],
         config: Optional[Dict[str, Any]],
+        style_key: Optional[str],
     ) -> Entity:
         body = {
             "key": key,
@@ -164,6 +179,7 @@ class EntityManager:
             "prompt": prompt,
             "regenerate_image": regenerate_image,
             "model": model,
+            "style_key": style_key,
             "image_config": config,
         }
         response = request(

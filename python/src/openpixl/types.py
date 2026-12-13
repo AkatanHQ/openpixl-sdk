@@ -28,6 +28,15 @@ class UsageResult:
 
 
 @dataclass
+class SessionUsage:
+    """Everything charged in a session, including its style and entity images."""
+
+    cost_usd: float
+    credits: str
+    user_cost_usd: Optional[float] = None
+
+
+@dataclass
 class Entity:
     uid: str
     key: str
@@ -39,6 +48,7 @@ class Entity:
     updated_at: str
     usage: Optional[UsageResult] = None
     job_id: Optional[str] = None
+    style_uid: Optional[str] = None
 
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "Entity":
@@ -77,7 +87,11 @@ class SessionState:
     entity_uids: List[str] = field(default_factory=list)
     image_config: Optional[Dict[str, Any]] = None
     generations: List[Dict[str, Any]] = field(default_factory=list)
+    usage: Optional[SessionUsage] = None
 
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "SessionState":
-        return _build(cls, data)
+        values = dict(data)
+        if values.get("usage"):
+            values["usage"] = _build(SessionUsage, values["usage"])
+        return _build(cls, values)

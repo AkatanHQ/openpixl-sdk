@@ -255,3 +255,34 @@ def test_entity_key_is_default_for_get_update_delete_and_uid_remains_secondary(c
         ("DELETE", "http://localhost:4000/api/openpixl/v1/entities/by-key/luna"),
     ]
     assert calls[3][2] == {"name": "Luna", "regenerate_image": False}
+
+
+def test_style_key_is_sent_and_session_total_is_returned(calls):
+    entity = {
+        "uid": "u",
+        "key": "milo",
+        "name": "Milo",
+        "type": "character",
+        "prompt": "An owl",
+        "image": None,
+        "style_uid": "s",
+        "created_at": "now",
+        "updated_at": "now",
+    }
+    state = {
+        "session_id": "sess_1",
+        "organization_uid": "o",
+        "model": "m",
+        "created_at": "now",
+        "usage": {"cost_usd": 0.04, "user_cost_usd": 0.048, "credits": "0.048"},
+    }
+    calls.responses.extend([FakeResponse(payload=entity), FakeResponse(payload=entity), FakeResponse(payload=state)])
+    openpixl = OpenPixl("k")
+    created = openpixl.entities.create(name="Milo", prompt="An owl", model="m", style_key="watercolor")
+    openpixl.entities.update("milo", regenerate_image=True, model="m", style_key="ink")
+    total = openpixl.session.resume("sess_1").get_state().usage
+
+    assert created.style_uid == "s"
+    assert calls[0][2]["style_key"] == "watercolor"
+    assert calls[1][2]["style_key"] == "ink"
+    assert total.credits == "0.048"

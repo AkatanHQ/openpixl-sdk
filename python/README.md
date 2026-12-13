@@ -55,6 +55,24 @@ image3 = resumed.generate("entity<luna> flying")
 
 Keep your API key on your server. Do not ship it in browser or mobile app code.
 
+## How generation works
+
+1. **Style.** Each session has one style image.
+2. **Entities.** Every character and background image is generated with the style image as its reference, in parallel.
+3. **Scenes.** A scene uses the style image plus the images of the entities named in the prompt with
+   `entity<key>`, or all of the session's entities if it names none. Earlier scenes are not used as
+   references, so you can generate scenes in parallel.
+
+Anything missing is generated first: the style, an entity's image, an `entity<key>` that does not exist
+yet (check your spelling, a typo creates a new entity), or a main subject for a session without entities.
+Each of these is a billable image generation.
+
+To choose the style, pass an entity with `"type": "style"` when you create the session. Otherwise one is
+derived from your entity descriptions or your first prompt.
+
+To use your own style picture, give the style entity an `image` (a public URL or an image data URL).
+It is stored as it is and costs nothing.
+
 ## API
 
 | JavaScript | Python |
@@ -74,14 +92,19 @@ Keep your API key on your server. Do not ship it in browser or mobile app code.
 
 `generate` returns a `GenerateResult` with `image` (`url`, `width`, `height`), `usage`
 (`credits`, `cost_usd`, `latency_ms`), `job_id` and `session_id`. Failed requests raise
-`OpenPixlError`, whose `status_code` is the HTTP status.
+`OpenPixlError`, whose `status_code` is the HTTP status. `usage` adds up everything
+generated for that call, including any style or entity image that had to be generated first.
+`session.get_state().usage` is the total for the whole session.
 
 ## Reusable entities
 
 `openpixl.entities.create()` generates and stores an organization-wide entity
-image. OpenPixl appends "make everything else transparent in the background."
-to the image prompt. Entity creation is billable, and the returned `uid` is its
-public identifier. Keys are unique per organization: duplicates return HTTP
+image. Characters are drawn alone on a plain white background; backgrounds keep
+their scenery. A character or background is drawn in a style: pass `style_key` to
+reuse a saved style entity. Without it, `entities.create()` generates a new style
+first, which is billed too. Entities created together in `session.create()` share
+the session's style. Entity creation is billable, and the
+returned `uid` is its public identifier. Keys are unique per organization: duplicates return HTTP
 409 and unknown session keys return HTTP 404. Attach it to multiple sessions
 with `entity_keys`; the UID can be used as a fallback with `entity_uids`.
 Pass one list or the other, not both.
