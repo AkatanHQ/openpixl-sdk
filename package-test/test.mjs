@@ -14,7 +14,7 @@ let session;
 try {
   session = await openpixl.session.create({
     model: "openai/gpt-image-2.5-sunburst",
-    config: { size: "1024x1024", quality: "low" },
+    config: { aspect_ratio: "1:1", quality: "low" },
   });
 
   const result = await session.generate(

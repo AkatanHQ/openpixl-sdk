@@ -49,9 +49,9 @@ try {
       type: "character",
       prompt: "A friendly small orange fox, full body, centered, clean illustration",
       model: values.model,
-      config: { size: "1024x1024", quality: "low" },
+      config: { aspect_ratio: "1:1", quality: "low" },
     }],
-    config: { size: "1024x1024", quality: "low" },
+    config: { aspect_ratio: "1:1", quality: "low" },
   });
   entity = await openpixl.entities.get(key);
   assert.match(entity.uid, /^[0-9a-f-]{36}$/i);
@@ -93,7 +93,7 @@ try {
   secondSession = await openpixl.session.create({
     model: values.model,
     entityKeys: [entity.key],
-    config: { size: "1024x1024", quality: "low" },
+    config: { aspect_ratio: "1:1", quality: "low" },
   });
   const state = await firstSession.getState();
   const secondState = await secondSession.getState();

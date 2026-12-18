@@ -30,9 +30,9 @@ session = openpixl.session.create(
         "type": "character",
         "prompt": "A small orange fox wearing a blue scarf, full body",
         "model": "openai/gpt-image-2.5-flare",
-        "config": {"size": "1024x1024", "quality": "low"},
+        "config": {"aspect_ratio": "1:1", "quality": "low"},
     }],
-    config={"size": "1024x1024", "quality": "low"},
+    config={"aspect_ratio": "1:1", "quality": "low"},
 )
 
 # Each call blocks until the image is ready

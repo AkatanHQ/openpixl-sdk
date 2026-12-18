@@ -17,7 +17,7 @@ session = None
 try:
     session = openpixl.session.create(
         model="openai/gpt-image-2.5-sunburst",
-        config={"size": "1024x1024", "quality": "low"},
+        config={"aspect_ratio": "1:1", "quality": "low"},
     )
 
     result = session.generate("A single red bicycle leaning against a pale blue wall")

@@ -66,7 +66,7 @@ await openpixl.session.create({
     type: "character",
     prompt: "A small fox",
     model: "openai/gpt-image-2.5-flare",
-    config: { size: "1024x1024", quality: "low" },
+    config: { aspect_ratio: "1:1", quality: "low" },
   }],
 });
 await openpixl.session.create({
@@ -123,7 +123,7 @@ assert.deepEqual(JSON.parse(requests[3].options.body), {
     type: "character",
     prompt: "A small fox",
     model: "openai/gpt-image-2.5-flare",
-    image_config: { size: "1024x1024", quality: "low" },
+    image_config: { aspect_ratio: "1:1", quality: "low" },
   }],
 });
 assert.deepEqual(JSON.parse(requests[4].options.body), {

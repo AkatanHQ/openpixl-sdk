@@ -23,7 +23,8 @@ export interface Entity {
 }
 
 export interface ImageConfig {
-  size?: "1024x1024" | "1792x1024" | "1024x1792";
+  /** Shape of the image, e.g. `"16:9"`: one of the model's `aspect_ratios`. Defaults to `"1:1"`. */
+  aspect_ratio?: string;
   format?: "png" | "jpeg" | "webp";
   transparent_background?: boolean;
   quality?: "low" | "medium" | "high" | "xhigh" | "max" | "auto";
@@ -47,11 +48,12 @@ export interface CreateEntityOptions {
   key?: string;
   name: string;
   type?: EntityType;
-  prompt: string;
+  /** What to draw. Required unless you give your own picture in `image`. */
+  prompt?: string;
   model: string;
   /** Key of a saved style entity to draw in. Without it a new style is generated first (billable). */
   styleKey?: string;
-  /** Styles only: your own style picture (public URL or image data URL). It is stored as is, at no cost. */
+  /** Your own picture (public URL or image data URL) for any entity type. It is stored as is, at no cost. */
   image?: string;
   config?: ImageConfig;
 }

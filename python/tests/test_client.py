@@ -62,9 +62,9 @@ def test_create_body_and_generate_result(calls):
             "type": "character",
             "prompt": "fox",
             "model": "openai/gpt-image-2.5-flare",
-            "config": {"size": "1024x1024", "quality": "low"},
+            "config": {"aspect_ratio": "1:1", "quality": "low"},
         }],
-        config={"size": "1024x1024"},
+        config={"aspect_ratio": "1:1"},
     )
     result = session.generate("entity<luna> outside", entity_state=["wearing a coat"])
 
@@ -76,9 +76,9 @@ def test_create_body_and_generate_result(calls):
             "type": "character",
             "prompt": "fox",
             "model": "openai/gpt-image-2.5-flare",
-            "image_config": {"size": "1024x1024", "quality": "low"},
+            "image_config": {"aspect_ratio": "1:1", "quality": "low"},
         }],
-        "image_config": {"size": "1024x1024"},
+        "image_config": {"aspect_ratio": "1:1"},
     }
     assert calls[1][2] == {"prompt": "entity<luna> outside", "entity_state": ["wearing a coat"]}
     assert result.image.url == "https://img.test/1.png"
@@ -142,7 +142,7 @@ def test_reusable_entity_create_links_by_key_with_uid_fallback(calls):
         type="character",
         prompt="An orange fox",
         model="openai/gpt-image-2.5-flare",
-        config={"size": "1024x1024", "quality": "low"},
+        config={"aspect_ratio": "1:1", "quality": "low"},
     )
     session = openpixl.session.create(
         model="google/nano-banana-2-lite",
@@ -159,7 +159,7 @@ def test_reusable_entity_create_links_by_key_with_uid_fallback(calls):
     assert entity.image.url == "https://img.test/luna.png"
     assert entity.usage.credits == "0.012"
     assert calls[0][0:2] == ("POST", "http://localhost:4000/api/openpixl/v1/entities")
-    assert calls[0][2]["image_config"] == {"size": "1024x1024", "quality": "low"}
+    assert calls[0][2]["image_config"] == {"aspect_ratio": "1:1", "quality": "low"}
     assert calls[1][2] == {
         "model": "google/nano-banana-2-lite",
         "entity_keys": ["luna"],
@@ -192,7 +192,7 @@ def test_entity_update_metadata_and_explicit_image_regeneration(calls):
         prompt="A red fox",
         regenerate_image=True,
         model="openai/gpt-image-2.5-flare",
-        config={"size": "1024x1024", "quality": "low"},
+        config={"aspect_ratio": "1:1", "quality": "low"},
     )
 
     assert [(method, url) for method, url, _, _ in calls] == [
@@ -208,7 +208,7 @@ def test_entity_update_metadata_and_explicit_image_regeneration(calls):
         "prompt": "A red fox",
         "regenerate_image": True,
         "model": "openai/gpt-image-2.5-flare",
-        "image_config": {"size": "1024x1024", "quality": "low"},
+        "image_config": {"aspect_ratio": "1:1", "quality": "low"},
     }
 
 
