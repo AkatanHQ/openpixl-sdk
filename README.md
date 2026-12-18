@@ -264,6 +264,7 @@ const nextScene = await resumed.generate("entity<luna> beside a campfire");
 | `session.destroy()` | `session.destroy()` |
 
 `generate` returns a result with `image.url`, `image.width`, `image.height`,
+optional `image.variants` (`thumb` and `medium` resized copies),
 `usage.credits`, `usage.latency_ms`, `job_id`, and `session_id`. The `credits`
 value is a decimal string representing the USD amount charged.
 `usage` adds up everything generated for that call. A session's total, including its style and
@@ -287,7 +288,7 @@ generation uses your organization's balance.
 
 ## Development entity test
 
-With the backend running locally, `GCS_BUCKET_NAME` and `OPENROUTER_API_KEY`
+With the backend running locally, R2 and `OPENROUTER_API_KEY`
 configured, run this against a development API key. It creates one reusable
 entity, links it to two sessions, generates a scene, and cleans up by default.
 The entity creation and scene generation are both billable:

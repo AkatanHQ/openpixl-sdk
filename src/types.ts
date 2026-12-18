@@ -82,6 +82,8 @@ export interface ImageResult {
   url: string;
   width: number;
   height: number;
+  /** Resized copies (320 and 640 px wide), when the server has image resizing set up. */
+  variants?: { thumb: string; medium: string };
 }
 
 export interface UsageResult {

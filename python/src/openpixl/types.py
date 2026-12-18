@@ -16,6 +16,8 @@ class ImageResult:
     url: str
     width: int
     height: int
+    # Resized copies ("thumb" 320 px, "medium" 640 px), when the server has resizing set up.
+    variants: Optional[Dict[str, str]] = None
 
 
 @dataclass
