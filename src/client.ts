@@ -1,4 +1,5 @@
-import { Session, OpenPixlError } from "./session.js";
+import { Session } from "./session.js";
+import { HttpClient, encode } from "./http.js";
 import { PRODUCTION_API_BASE_URL } from "./constants.js";
 import type {
   OpenPixlConfig,
@@ -7,69 +8,66 @@ import type {
   CreateSessionOptions,
   UpdateEntityOptions,
   Entity,
+  ImageList,
+  ListImagesOptions,
+  ListSessionsOptions,
+  SessionSummary,
+  StoredImage,
 } from "./types.js";
 
 export class OpenPixlClient {
-  private readonly baseUrl: string;
-  private readonly headers: Record<string, string>;
-
   public readonly session: SessionManager;
   public readonly entities: EntityManager;
+  public readonly images: ImageManager;
 
   protected constructor(config: OpenPixlConfig) {
-    this.baseUrl = (config.baseUrl ?? PRODUCTION_API_BASE_URL).replace(/\/+$/, "");
-    this.headers = {
-      "Content-Type": "application/json",
-      "Authorization": `Bearer ${config.apiKey}`,
-    };
-    this.session = new SessionManager(this.baseUrl, this.headers);
-    this.entities = new EntityManager(this.baseUrl, this.headers);
+    const http = new HttpClient(
+      (config.baseUrl ?? PRODUCTION_API_BASE_URL).replace(/\/+$/, ""),
+      config.apiKey,
+      config.timeoutMs,
+      config.maxRetries,
+    );
+    this.session = new SessionManager(http);
+    this.entities = new EntityManager(http);
+    this.images = new ImageManager(http);
   }
 }
 
-class EntityManager {
-  private readonly baseUrl: string;
-  private readonly headers: Record<string, string>;
+function updateBody(options: UpdateEntityOptions) {
+  return {
+    key: options.key,
+    name: options.name,
+    type: options.type,
+    prompt: options.prompt,
+    regenerate_image: options.regenerateImage,
+    model: options.model,
+    style_key: options.styleKey,
+    image_config: options.config,
+  };
+}
 
-  constructor(baseUrl: string, headers: Record<string, string>) {
-    this.baseUrl = baseUrl;
-    this.headers = headers;
-  }
+class EntityManager {
+  constructor(private readonly http: HttpClient) {}
 
   /** Generate and persist a reusable entity image. This is a billable image generation. */
   async create(options: CreateEntityOptions): Promise<Entity> {
-    const body = {
-      key: options.key,
-      name: options.name,
-      type: options.type,
-      prompt: options.prompt,
-      model: options.model,
-      style_key: options.styleKey,
-      image: options.image,
-      image_config: options.config,
-    };
-    const res = await fetch(`${this.baseUrl}/v1/entities`, {
-      method: "POST",
-      headers: this.headers,
-      body: JSON.stringify(body),
+    return this.http.request<Entity>("POST", "/v1/entities", {
+      body: {
+        key: options.key,
+        name: options.name,
+        type: options.type,
+        prompt: options.prompt,
+        model: options.model,
+        style_key: options.styleKey,
+        image: options.image,
+        image_config: options.config,
+      },
+      failure: "Failed to create entity",
     });
-    if (!res.ok) {
-      const error = await res.text();
-      throw new OpenPixlError(res.status, `Failed to create entity: ${error}`);
-    }
-    return res.json() as Promise<Entity>;
   }
 
   async list(): Promise<{ entities: Entity[] }> {
-    const res = await fetch(`${this.baseUrl}/v1/entities`, {
-      method: "GET",
-      headers: this.headers,
-    });
-    if (!res.ok) {
-      const error = await res.text();
-      throw new OpenPixlError(res.status, `Failed to list entities: ${error}`);
-    }
-    return res.json() as Promise<{ entities: Entity[] }>;
+    return this.http.request("GET", "/v1/entities", { failure: "Failed to list entities" });
   }
 
   /** Get an entity by its key in the organization associated with this API key. */
@@ -79,27 +77,11 @@ class EntityManager {
 
   /** UID fallback for callers that need the entity's stable public identifier. */
   async getByUid(uid: string): Promise<Entity> {
-    const res = await fetch(`${this.baseUrl}/v1/entities/${encodeURIComponent(uid)}`, {
-      method: "GET",
-      headers: this.headers,
-    });
-    if (!res.ok) {
-      const error = await res.text();
-      throw new OpenPixlError(res.status, `Failed to get entity: ${error}`);
-    }
-    return res.json() as Promise<Entity>;
+    return this.http.request("GET", `/v1/entities/${encode(uid)}`, { failure: "Failed to get entity" });
   }
 
   async getByKey(key: string): Promise<Entity> {
-    const res = await fetch(`${this.baseUrl}/v1/entities/by-key/${encodeURIComponent(key)}`, {
-      method: "GET",
-      headers: this.headers,
-    });
-    if (!res.ok) {
-      const error = await res.text();
-      throw new OpenPixlError(res.status, `Failed to get entity by key: ${error}`);
-    }
-    return res.json() as Promise<Entity>;
+    return this.http.request("GET", `/v1/entities/by-key/${encode(key)}`, { failure: "Failed to get entity by key" });
   }
 
   /** Update by organization-scoped key; image regeneration is explicit and billable. */
@@ -109,50 +91,18 @@ class EntityManager {
 
   /** UID fallback for entity updates. */
   async updateByUid(uid: string, options: UpdateEntityOptions): Promise<Entity> {
-    const body = {
-      key: options.key,
-      name: options.name,
-      type: options.type,
-      prompt: options.prompt,
-      regenerate_image: options.regenerateImage,
-      model: options.model,
-      style_key: options.styleKey,
-      image_config: options.config,
-    };
-    const res = await fetch(`${this.baseUrl}/v1/entities/${encodeURIComponent(uid)}`, {
-      method: "PATCH",
-      headers: this.headers,
-      body: JSON.stringify(body),
+    return this.http.request("PATCH", `/v1/entities/${encode(uid)}`, {
+      body: updateBody(options),
+      failure: "Failed to update entity",
     });
-    if (!res.ok) {
-      const error = await res.text();
-      throw new OpenPixlError(res.status, `Failed to update entity: ${error}`);
-    }
-    return res.json() as Promise<Entity>;
   }
 
   /** Update an entity addressed by its organization-unique key. */
   async updateByKey(key: string, options: UpdateEntityOptions): Promise<Entity> {
-    const body = {
-      key: options.key,
-      name: options.name,
-      type: options.type,
-      prompt: options.prompt,
-      regenerate_image: options.regenerateImage,
-      model: options.model,
-      style_key: options.styleKey,
-      image_config: options.config,
-    };
-    const res = await fetch(`${this.baseUrl}/v1/entities/by-key/${encodeURIComponent(key)}`, {
-      method: "PATCH",
-      headers: this.headers,
-      body: JSON.stringify(body),
+    return this.http.request("PATCH", `/v1/entities/by-key/${encode(key)}`, {
+      body: updateBody(options),
+      failure: "Failed to update entity by key",
     });
-    if (!res.ok) {
-      const error = await res.text();
-      throw new OpenPixlError(res.status, `Failed to update entity by key: ${error}`);
-    }
-    return res.json() as Promise<Entity>;
   }
 
   /** Delete by organization-scoped key. */
@@ -162,77 +112,100 @@ class EntityManager {
 
   /** UID fallback for deletion. */
   async deleteByUid(uid: string): Promise<void> {
-    const res = await fetch(`${this.baseUrl}/v1/entities/${encodeURIComponent(uid)}`, {
-      method: "DELETE",
-      headers: this.headers,
-    });
-    if (!res.ok) {
-      const error = await res.text();
-      throw new OpenPixlError(res.status, `Failed to delete entity: ${error}`);
-    }
+    await this.http.request("DELETE", `/v1/entities/${encode(uid)}`, { failure: "Failed to delete entity" });
   }
 
   async deleteByKey(key: string): Promise<void> {
-    const res = await fetch(`${this.baseUrl}/v1/entities/by-key/${encodeURIComponent(key)}`, {
-      method: "DELETE",
-      headers: this.headers,
+    await this.http.request("DELETE", `/v1/entities/by-key/${encode(key)}`, {
+      failure: "Failed to delete entity by key",
     });
-    if (!res.ok) {
-      const error = await res.text();
-      throw new OpenPixlError(res.status, `Failed to delete entity by key: ${error}`);
-    }
   }
 }
 
 class SessionManager {
-  private readonly baseUrl: string;
-  private readonly headers: Record<string, string>;
-
-  constructor(baseUrl: string, headers: Record<string, string>) {
-    this.baseUrl = baseUrl;
-    this.headers = headers;
-  }
+  constructor(private readonly http: HttpClient) {}
 
   /**
    * Create a new session with entities, model, and config.
    * Returns a Session object with a `.generate(prompt)` method.
    */
   async create(options: CreateSessionOptions): Promise<Session> {
-    const body = {
-      model: options.model,
-      entities: options.entities?.map((entity: CreateSessionEntityOptions) => ({
-        key: entity.key,
-        name: entity.name,
-        type: entity.type,
-        prompt: entity.prompt,
-        model: entity.model,
-        image: entity.image,
-        image_config: entity.config,
-      })),
-      entity_keys: options.entityKeys,
-      entity_uids: options.entityUids,
-      image_config: options.config,
-    };
-
-    const res = await fetch(`${this.baseUrl}/v1/sessions`, {
-      method: "POST",
-      headers: this.headers,
-      body: JSON.stringify(body),
+    const data = await this.http.request<{ session_id: string }>("POST", "/v1/sessions", {
+      body: {
+        model: options.model,
+        entities: options.entities?.map((entity: CreateSessionEntityOptions) => ({
+          key: entity.key,
+          name: entity.name,
+          type: entity.type,
+          prompt: entity.prompt,
+          model: entity.model,
+          image: entity.image,
+          image_config: entity.config,
+        })),
+        entity_keys: options.entityKeys,
+        entity_uids: options.entityUids,
+        image_config: options.config,
+      },
+      failure: "Failed to create session",
     });
+    return new Session(data.session_id, this.http);
+  }
 
-    if (!res.ok) {
-      const error = await res.text();
-      throw new OpenPixlError(res.status, `Failed to create session: ${error}`);
-    }
-
-    const data = await res.json() as { session_id: string };
-    return new Session(data.session_id, this.baseUrl, this.headers);
+  /** Sessions that have generations, newest first, each with its images. */
+  async list(options: ListSessionsOptions = {}): Promise<{ sessions: SessionSummary[] }> {
+    return this.http.request("GET", "/v1/sessions", {
+      query: { limit: options.limit },
+      failure: "Failed to list sessions",
+    });
   }
 
   /**
    * Resume an existing session by ID.
    */
   resume(sessionId: string): Session {
-    return new Session(sessionId, this.baseUrl, this.headers);
+    return new Session(sessionId, this.http);
+  }
+}
+
+/**
+ * The organization's images: generated scenes and entity images. Temporary images can be fetched for
+ * 24 hours; stored ones stay (billed per day) until they are deleted.
+ */
+class ImageManager {
+  constructor(private readonly http: HttpClient) {}
+
+  /** Images that can still be fetched, newest first, plus the organization's storage summary. */
+  async list(options: ListImagesOptions = {}): Promise<ImageList> {
+    return this.http.request("GET", "/v1/images", {
+      query: {
+        limit: options.limit,
+        before: options.before,
+        kind: options.kind,
+        stored: options.stored,
+        session_id: options.sessionId,
+      },
+      failure: "Failed to list images",
+    });
+  }
+
+  /** One image, with a fresh link. */
+  async get(imageId: string): Promise<StoredImage> {
+    return this.http.request("GET", `/v1/images/${encode(imageId)}`, { failure: "Failed to get image" });
+  }
+
+  /**
+   * Keep a temporary image until it is deleted (billed per day while stored). Only possible within 24 hours
+   * of the image being generated; storing a stored image again changes nothing.
+   */
+  async store(imageId: string): Promise<StoredImage> {
+    return this.http.request("POST", `/v1/images/${encode(imageId)}/store`, {
+      failure: "Failed to store image",
+      retry: true,
+    });
+  }
+
+  /** Delete a scene image now; its storage stops being billed. Entity images are deleted with their entity. */
+  async delete(imageId: string): Promise<void> {
+    await this.http.request("DELETE", `/v1/images/${encode(imageId)}`, { failure: "Failed to delete image" });
   }
 }

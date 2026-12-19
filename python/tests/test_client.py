@@ -13,11 +13,12 @@ GENERATE_RESPONSE = {
 
 
 class FakeResponse:
-    def __init__(self, status_code=200, payload=None):
+    def __init__(self, status_code=200, payload=None, headers=None):
         self.status_code = status_code
         self.ok = status_code < 400
         self._payload = payload if payload is not None else {}
         self.text = str(self._payload)
+        self.headers = headers or {}
 
     def json(self):
         return self._payload
@@ -25,6 +26,7 @@ class FakeResponse:
 
 class Calls(list):
     responses: list
+    params: list
 
 
 @pytest.fixture
@@ -32,9 +34,15 @@ def calls(monkeypatch):
     recorded = Calls()
     recorded.responses = []
 
-    def fake_request(self, method, url, json=None, timeout=None):
+    recorded.params = []
+
+    def fake_request(self, method, url, json=None, params=None, timeout=None):
         recorded.append((method, url, json, self.headers["Authorization"]))
-        return recorded.responses.pop(0)
+        recorded.params.append(params)
+        response = recorded.responses.pop(0)
+        if isinstance(response, Exception):
+            raise response
+        return response
 
     monkeypatch.setattr(requests.Session, "request", fake_request)
     return recorded
@@ -286,3 +294,114 @@ def test_style_key_is_sent_and_session_total_is_returned(calls):
     assert calls[0][2]["style_key"] == "watercolor"
     assert calls[1][2]["style_key"] == "ink"
     assert total.credits == "0.048"
+
+
+@pytest.fixture
+def no_sleep(monkeypatch):
+    import openpixl._http as http
+
+    monkeypatch.setattr(http.time, "sleep", lambda seconds: None)
+
+
+def test_generate_sends_store(calls):
+    calls.responses.extend([FakeResponse(payload=GENERATE_RESPONSE), FakeResponse(payload=GENERATE_RESPONSE)])
+    session = OpenPixl("k").session.resume("sess_1")
+    session.generate("p", store=False)
+    session.generate("p", entity_state=["wet"], store=True)
+    assert calls[0][2] == {"prompt": "p", "store": False}
+    assert calls[1][2] == {"prompt": "p", "entity_state": ["wet"], "store": True}
+
+
+def test_images_list_get_store_delete(calls):
+    image = {"id": "img-1", "kind": "scene", "stored": True, "width": 1, "height": 1, "created_at": "now", "extra": 1}
+    page = {
+        "images": [image],
+        "next_before": "img-1",
+        "storage": {
+            "store_images": True,
+            "stored_images": 1,
+            "stored_bytes": 10,
+            "usd_per_gb_day": 0.0033,
+            "estimated_usd_per_day": 0.0,
+            "stored_images_deleted_at": None,
+        },
+    }
+    calls.responses.extend([
+        FakeResponse(payload=page),
+        FakeResponse(payload=image),
+        FakeResponse(payload=image),
+        FakeResponse(status_code=204),
+    ])
+    images = OpenPixl("k").images
+    listed = images.list(limit=5, stored=False, session_id="sess_1")
+    images.get("img-1")
+    stored = images.store("img-1")
+    assert images.delete("img-1") is None
+
+    assert listed.images[0].id == "img-1" and listed.next_before == "img-1"
+    assert listed.storage.stored_images == 1
+    assert stored.stored is True
+    assert calls.params[0] == {"limit": 5, "stored": "false", "session_id": "sess_1"}
+    assert [(method, url.split("/v1/")[1]) for method, url, _, _ in calls] == [
+        ("GET", "images"),
+        ("GET", "images/img-1"),
+        ("POST", "images/img-1/store"),
+        ("DELETE", "images/img-1"),
+    ]
+
+
+def test_session_list(calls):
+    calls.responses.append(FakeResponse(payload={"sessions": [{
+        "session_id": "s", "organization_uid": "o", "model": "m", "created_at": "now", "generations": [],
+    }]}))
+    sessions = OpenPixl("k").session.list(limit=3)
+    assert sessions[0].session_id == "s"
+    assert calls.params[0] == {"limit": 3}
+
+
+def test_error_code_details_and_request_id(calls):
+    calls.responses.append(FakeResponse(402, {
+        "error": "Insufficient balance. Add funds in the OpenPixl console.",
+        "code": "insufficient_balance",
+        "details": {"balance": "0.01", "required": "0.048"},
+        "request_id": "req_1",
+    }))
+    with pytest.raises(OpenPixlError) as raised:
+        OpenPixl("k").session.resume("s").generate("x")
+    error = raised.value
+    assert error.code == "insufficient_balance"
+    assert error.details == {"balance": "0.01", "required": "0.048"}
+    assert error.request_id == "req_1"
+    assert str(error) == "Generation failed: Insufficient balance. Add funds in the OpenPixl console."
+
+
+def test_reads_are_retried(calls, no_sleep):
+    calls.responses.extend([
+        FakeResponse(503, {"error": "unavailable"}),
+        FakeResponse(429, {"error": "Rate limit"}, headers={"X-RateLimit-Reset": "0"}),
+        requests.ConnectionError("connection refused"),
+        FakeResponse(payload={"entities": []}),
+    ])
+    assert OpenPixl("k", max_retries=3).entities.list() == []
+    assert len(calls) == 4
+
+
+def test_reads_give_up_after_max_retries(calls, no_sleep):
+    calls.responses.extend([FakeResponse(502, {"error": "a"}), FakeResponse(502, {"error": "b"})])
+    with pytest.raises(OpenPixlError) as raised:
+        OpenPixl("k", max_retries=1).entities.list()
+    assert raised.value.status_code == 502 and len(calls) == 2
+
+
+def test_billable_requests_are_not_retried(calls, no_sleep):
+    calls.responses.extend([FakeResponse(503, {"error": "unavailable"}), FakeResponse(payload=GENERATE_RESPONSE)])
+    with pytest.raises(OpenPixlError):
+        OpenPixl("k").session.resume("s").generate("x")
+    assert len(calls) == 1
+
+
+def test_timeout_has_code(calls, no_sleep):
+    calls.responses.append(requests.Timeout("slow"))
+    with pytest.raises(OpenPixlError) as raised:
+        OpenPixl("k", timeout=5, max_retries=0).session.resume("s").get_state()
+    assert raised.value.status_code == 0 and raised.value.code == "timeout"

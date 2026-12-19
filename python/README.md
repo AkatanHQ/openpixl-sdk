@@ -77,18 +77,21 @@ It is stored as it is and costs nothing.
 
 | JavaScript | Python |
 |------------|--------|
-| `new OpenPixl({ apiKey })` | `OpenPixl(api_key=...)` |
+| `new OpenPixl({ apiKey, timeoutMs, maxRetries })` | `OpenPixl(api_key=..., timeout=150, max_retries=2)` |
 | `openpixl.entities.create({ name, prompt, model, config })` | `openpixl.entities.create(name=..., prompt=..., model=..., config=...)` |
 | `openpixl.entities.get(key)` / `.update(key, options)` / `.delete(key)` | `openpixl.entities.get(key)` / `.update(key, ...)` / `.delete(key)` |
 | `openpixl.entities.getByUid(uid)` / `.updateByUid(uid, options)` / `.deleteByUid(uid)` | `openpixl.entities.get_by_uid(uid)` / `.update_by_uid(uid, ...)` / `.delete_by_uid(uid)` |
 | `openpixl.entities.list()` / `.getByKey(key)` / `.updateByKey(key, options)` / `.deleteByKey(key)` | `openpixl.entities.list()` / `.get_by_key(key)` / `.update_by_key(key, ...)` / `.delete_by_key(key)` |
 | `openpixl.session.create({ model, entityKeys, entityUids, entities, config })` | `openpixl.session.create(model=..., entity_keys=..., entity_uids=..., entities=..., config=...)` |
 | `openpixl.session.resume(id)` | `openpixl.session.resume(id)` |
-| `session.generate(prompt, entityState?)` | `session.generate(prompt, entity_state=None)` |
+| `openpixl.session.list({ limit })` | `openpixl.session.list(limit=None)` |
+| `openpixl.images.list({ limit, before, kind, stored, sessionId })` | `openpixl.images.list(limit=..., before=..., kind=..., stored=..., session_id=...)` |
+| `openpixl.images.get(id)` / `.store(id)` / `.delete(id)` | `openpixl.images.get(id)` / `.store(id)` / `.delete(id)` |
+| `session.generate(prompt, { entityState, store })` | `session.generate(prompt, entity_state=None, store=None)` |
 | `session.addEntity(entity)` | `session.add_entity(entity)` |
 | `session.getState()` | `session.get_state()` |
 | `session.destroy()` | `session.destroy()` |
-| `error.statusCode` | `error.status_code` |
+| `error.statusCode` / `.code` / `.details` / `.requestId` | `error.status_code` / `.code` / `.details` / `.request_id` |
 
 `generate` returns a `GenerateResult` with `image` (`url`, `width`, `height`), `usage`
 (`credits`, `cost_usd`, `latency_ms`), `job_id` and `session_id`. Failed requests raise

@@ -2,6 +2,16 @@ export interface OpenPixlConfig {
   apiKey: string;
   /** Override the API URL for local or staging use. Defaults to OpenPixl production. */
   baseUrl?: string;
+  /**
+   * How long to wait for a response, in milliseconds. Defaults to 150000, longer than the API's own
+   * 120-second generation timeout. A generation that times out on the client may still finish and be charged.
+   */
+  timeoutMs?: number;
+  /**
+   * How often to retry a request that is safe to repeat (reads and deletes) after a timeout, a network error,
+   * 429, 502, 503 or 504. Defaults to 2. Billable requests (generations, entity images) are never retried.
+   */
+  maxRetries?: number;
 }
 
 export type EntityType = "character" | "background" | "style";
@@ -76,16 +86,111 @@ export interface UpdateEntityOptions {
 }
 
 export interface GenerateOptions {
-  prompt: string;
-  entity_state?: string[];
+  /** Descriptions of how entities look or act in this scene, e.g. `"luna is wearing a red scarf"`. */
+  entityState?: string[];
+  /**
+   * Keep the image until you delete it (`true`, billed per day while stored) or only for 24 hours (`false`).
+   * Without it the organization's default applies. A stored image can't be fetched after 24 hours otherwise.
+   */
+  store?: boolean;
+}
+
+export interface ImageVariants {
+  thumb: string;
+  medium: string;
 }
 
 export interface ImageResult {
+  /** The image's id, for `openpixl.images`; absent when the server could not copy the image to storage. */
+  id?: string;
   url: string;
   width: number;
   height: number;
   /** Resized copies (320 and 640 px wide), when the server has image resizing set up. */
-  variants?: { thumb: string; medium: string };
+  variants?: ImageVariants;
+  /** Whether the image is kept until deleted; `false` means it can be fetched for 24 hours. */
+  stored?: boolean;
+  /** When a temporary image stops being available; `null` for stored images. */
+  expires_at?: string | null;
+  /** What keeping this image costs per day, in USD (credits), for stored images. */
+  storage_usd_per_day?: number | null;
+}
+
+/** An image in the organization's storage: a generated scene or an entity's (character, background, style) image. */
+export interface StoredImage {
+  id: string;
+  kind: "scene" | "entity";
+  entity_uid: string | null;
+  entity: { uid: string; key: string; name: string; type: EntityType } | null;
+  model: string | null;
+  /** The scene's prompt; `null` for entity images. */
+  prompt: string | null;
+  stored: boolean;
+  width: number;
+  height: number;
+  size_bytes: number;
+  storage_usd_per_day: number | null;
+  session_id: string | null;
+  /** Every session the image belongs to: the sessions that use an entity, or the scene's own session. */
+  session_ids: string[];
+  job_id: string | null;
+  created_at: string;
+  /** When a temporary image stops being available; `null` for stored images. */
+  expires_at: string | null;
+  /** A short-lived signed link; `null` once a temporary image has expired. */
+  url: string | null;
+  variants?: ImageVariants;
+}
+
+export interface StorageSummary {
+  /** The organization's default for `store` when a generation does not say. */
+  store_images: boolean;
+  stored_images: number;
+  stored_bytes: number;
+  usd_per_gb_day: number;
+  estimated_usd_per_day: number;
+  /** Set while the balance is used up: stored images are deleted at this time unless funds are added. */
+  stored_images_deleted_at: string | null;
+}
+
+export interface ListImagesOptions {
+  /** 1 to 100; defaults to 20. */
+  limit?: number;
+  /** `next_before` of the previous page. */
+  before?: string;
+  kind?: "scene" | "entity";
+  stored?: boolean;
+  /** Only this session's scenes and the images of the entities it uses. */
+  sessionId?: string;
+}
+
+export interface ImageList {
+  images: StoredImage[];
+  /** Pass as `before` to get the next page; `null` on the last page. */
+  next_before: string | null;
+  storage: StorageSummary;
+}
+
+export interface ListSessionsOptions {
+  /** 1 to 100; defaults to 30. */
+  limit?: number;
+}
+
+export interface SessionSummary {
+  session_id: string;
+  organization_uid: string;
+  model: string;
+  entity_keys?: string[];
+  entity_uids: string[];
+  image_config: ImageConfig | null;
+  created_at: string;
+  last_generated_at: string | null;
+  generations: Array<{
+    prompt: string;
+    image?: ImageResult;
+    credits: string;
+    created_at: string;
+  }>;
 }
 
 export interface UsageResult {

@@ -3,16 +3,14 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional
 from urllib.parse import quote
 
-import requests
-
+from ._http import DEFAULT_MAX_RETRIES, DEFAULT_TIMEOUT_SECONDS, HttpClient
 from .constants import PRODUCTION_API_BASE_URL
-from .session import Session, request
-from .types import Entity
+from .session import Session
+from .types import Entity, ImageList, SessionSummary, StoredImage
 
 
 class EntityManager:
-    def __init__(self, base_url: str, http: requests.Session):
-        self._base_url = base_url
+    def __init__(self, http: HttpClient):
         self._http = http
 
     def create(
@@ -41,45 +39,41 @@ class EntityManager:
             "image": image,
             "image_config": config,
         }
-        response = request(
-            self._http,
+        data = self._http.request(
             "POST",
-            f"{self._base_url}/v1/entities",
+            f"/v1/entities",
             "Failed to create entity",
             {key: value for key, value in body.items() if value is not None},
         )
-        return Entity.from_dict(response.json())
+        return Entity.from_dict(data)
 
     def list(self) -> List[Entity]:
-        response = request(
-            self._http,
+        data = self._http.request(
             "GET",
-            f"{self._base_url}/v1/entities",
+            f"/v1/entities",
             "Failed to list entities",
         )
-        return [Entity.from_dict(item) for item in response.json()["entities"]]
+        return [Entity.from_dict(item) for item in data["entities"]]
 
     def get(self, key: str) -> Entity:
         """Get an entity by its organization-unique key."""
         return self.get_by_key(key)
 
     def get_by_uid(self, uid: str) -> Entity:
-        response = request(
-            self._http,
+        data = self._http.request(
             "GET",
-            f"{self._base_url}/v1/entities/{uid}",
+            f"/v1/entities/{quote(uid, safe='')}",
             "Failed to get entity",
         )
-        return Entity.from_dict(response.json())
+        return Entity.from_dict(data)
 
     def get_by_key(self, key: str) -> Entity:
-        response = request(
-            self._http,
+        data = self._http.request(
             "GET",
-            f"{self._base_url}/v1/entities/by-key/{quote(key, safe='')}",
+            f"/v1/entities/by-key/{quote(key, safe='')}",
             "Failed to get entity by key",
         )
-        return Entity.from_dict(response.json())
+        return Entity.from_dict(data)
 
     def update(
         self,
@@ -122,7 +116,7 @@ class EntityManager:
     ) -> Entity:
         """Update entity metadata by UID; image regeneration is explicit and billable."""
         return self._update(
-            f"{self._base_url}/v1/entities/{quote(uid, safe='')}",
+            f"/v1/entities/{quote(uid, safe='')}",
             key=key,
             name=name,
             type=type,
@@ -148,7 +142,7 @@ class EntityManager:
     ) -> Entity:
         """Update entity metadata by its organization-unique key."""
         return self._update(
-            f"{self._base_url}/v1/entities/by-key/{quote(entity_key, safe='')}",
+            f"/v1/entities/by-key/{quote(entity_key, safe='')}",
             key=key,
             name=name,
             type=type,
@@ -161,7 +155,7 @@ class EntityManager:
 
     def _update(
         self,
-        url: str,
+        path: str,
         *,
         key: Optional[str],
         name: Optional[str],
@@ -182,39 +176,35 @@ class EntityManager:
             "style_key": style_key,
             "image_config": config,
         }
-        response = request(
-            self._http,
+        data = self._http.request(
             "PATCH",
-            url,
+            path,
             "Failed to update entity",
             {key: value for key, value in body.items() if value is not None},
         )
-        return Entity.from_dict(response.json())
+        return Entity.from_dict(data)
 
     def delete(self, key: str) -> None:
         """Delete an entity by its organization-unique key."""
         self.delete_by_key(key)
 
     def delete_by_uid(self, uid: str) -> None:
-        request(
-            self._http,
+        self._http.request(
             "DELETE",
-            f"{self._base_url}/v1/entities/{uid}",
+            f"/v1/entities/{quote(uid, safe='')}",
             "Failed to delete entity",
         )
 
     def delete_by_key(self, key: str) -> None:
-        request(
-            self._http,
+        self._http.request(
             "DELETE",
-            f"{self._base_url}/v1/entities/by-key/{quote(key, safe='')}",
+            f"/v1/entities/by-key/{quote(key, safe='')}",
             "Failed to delete entity by key",
         )
 
 
 class SessionManager:
-    def __init__(self, base_url: str, http: requests.Session):
-        self._base_url = base_url
+    def __init__(self, http: HttpClient):
         self._http = http
 
     def create(
@@ -239,24 +229,84 @@ class SessionManager:
             "entity_keys": entity_keys,
             "image_config": config,
         }
-        response = request(
-            self._http,
+        data = self._http.request(
             "POST",
-            f"{self._base_url}/v1/sessions",
+            f"/v1/sessions",
             "Failed to create session",
             {key: value for key, value in body.items() if value is not None},
         )
-        return Session(response.json()["session_id"], self._base_url, self._http)
+        return Session(data["session_id"], self._http)
+
+    def list(self, limit: Optional[int] = None) -> List[SessionSummary]:
+        """Sessions that have generations, newest first, each with its images."""
+        data = self._http.request("GET", "/v1/sessions", "Failed to list sessions", params={"limit": limit})
+        return [SessionSummary.from_dict(item) for item in data["sessions"]]
 
     def resume(self, session_id: str) -> Session:
         """Resume an existing session by ID."""
-        return Session(session_id, self._base_url, self._http)
+        return Session(session_id, self._http)
+
+
+class ImageManager:
+    """The organization's images: generated scenes and entity images.
+
+    Temporary images can be fetched for 24 hours; stored ones stay (billed per day) until they are deleted.
+    """
+
+    def __init__(self, http: HttpClient):
+        self._http = http
+
+    def list(
+        self,
+        limit: Optional[int] = None,
+        before: Optional[str] = None,
+        kind: Optional[str] = None,
+        stored: Optional[bool] = None,
+        session_id: Optional[str] = None,
+    ) -> ImageList:
+        """Images that can still be fetched, newest first, plus the organization's storage summary.
+
+        Pass ``next_before`` of a page as ``before`` to get the next one.
+        """
+        data = self._http.request(
+            "GET",
+            "/v1/images",
+            "Failed to list images",
+            params={"limit": limit, "before": before, "kind": kind, "stored": stored, "session_id": session_id},
+        )
+        return ImageList.from_dict(data)
+
+    def get(self, image_id: str) -> StoredImage:
+        """One image, with a fresh link."""
+        return StoredImage.from_dict(
+            self._http.request("GET", f"/v1/images/{quote(image_id, safe='')}", "Failed to get image")
+        )
+
+    def store(self, image_id: str) -> StoredImage:
+        """Keep a temporary image until it is deleted (billed per day). Only within 24 hours of its generation."""
+        return StoredImage.from_dict(
+            self._http.request(
+                "POST", f"/v1/images/{quote(image_id, safe='')}/store", "Failed to store image", retry=True
+            )
+        )
+
+    def delete(self, image_id: str) -> None:
+        """Delete a scene image now; entity images are deleted with their entity."""
+        self._http.request("DELETE", f"/v1/images/{quote(image_id, safe='')}", "Failed to delete image")
 
 
 class OpenPixlClient:
-    def __init__(self, api_key: str, base_url: Optional[str] = None):
-        http = requests.Session()
-        http.headers.update({"Authorization": f"Bearer {api_key}"})
-        api_base_url = (base_url or PRODUCTION_API_BASE_URL).rstrip("/")
-        self.session = SessionManager(api_base_url, http)
-        self.entities = EntityManager(api_base_url, http)
+    def __init__(
+        self,
+        api_key: str,
+        base_url: Optional[str] = None,
+        timeout: float = DEFAULT_TIMEOUT_SECONDS,
+        max_retries: int = DEFAULT_MAX_RETRIES,
+    ):
+        """``timeout`` is in seconds (default 150, longer than the API's 120-second generation timeout; a
+        generation that times out on the client may still finish and be charged). ``max_retries`` applies to
+        reads and deletes only; billable requests are never retried."""
+        http = HttpClient((base_url or PRODUCTION_API_BASE_URL).rstrip("/"), api_key, timeout, max_retries)
+        self.session = SessionManager(http)
+        self.entities = EntityManager(http)
+        self.images = ImageManager(http)

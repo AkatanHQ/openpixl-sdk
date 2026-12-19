@@ -251,14 +251,17 @@ const nextScene = await resumed.generate("entity<luna> beside a campfire");
 
 | JavaScript/TypeScript | Python |
 |---|---|
-| `new OpenPixl({ apiKey })` | `OpenPixl(api_key=...)` |
+| `new OpenPixl({ apiKey, timeoutMs, maxRetries })` | `OpenPixl(api_key=..., timeout=150, max_retries=2)` |
 | `openpixl.entities.create({ name, type, prompt, model, config })` | `openpixl.entities.create(name=..., prompt=..., model=..., config=...)` |
 | `openpixl.entities.get(key)` / `.update(key, options)` / `.delete(key)` | `openpixl.entities.get(key)` / `.update(key, ...)` / `.delete(key)` |
 | `openpixl.entities.getByUid(uid)` / `.updateByUid(uid, options)` / `.deleteByUid(uid)` | `openpixl.entities.get_by_uid(uid)` / `.update_by_uid(uid, ...)` / `.delete_by_uid(uid)` |
 | `openpixl.entities.list()` / `.getByKey(key)` / `.updateByKey(key, options)` / `.deleteByKey(key)` | `openpixl.entities.list()` / `.get_by_key(key)` / `.update_by_key(key, ...)` / `.delete_by_key(key)` |
 | `openpixl.session.create({ model, entityKeys, entityUids, entities, config })` | `openpixl.session.create(model=..., entity_keys=..., entity_uids=..., entities=..., config=...)` |
 | `openpixl.session.resume(sessionId)` | `openpixl.session.resume(session_id)` |
-| `session.generate(prompt, entityState?)` | `session.generate(prompt, entity_state=None)` |
+| `openpixl.session.list({ limit })` | `openpixl.session.list(limit=None)` |
+| `openpixl.images.list({ limit, before, kind, stored, sessionId })` | `openpixl.images.list(limit=..., before=..., kind=..., stored=..., session_id=...)` |
+| `openpixl.images.get(id)` / `.store(id)` / `.delete(id)` | `openpixl.images.get(id)` / `.store(id)` / `.delete(id)` |
+| `session.generate(prompt, { entityState, store })` | `session.generate(prompt, entity_state=None, store=None)` |
 | `session.addEntity(entity)` | `session.add_entity(entity)` |
 | `session.getState()` | `session.get_state()` |
 | `session.destroy()` | `session.destroy()` |
@@ -270,8 +273,24 @@ value is a decimal string representing the USD amount charged.
 `usage` adds up everything generated for that call. A session's total, including its style and
 entity images, is in `usage` of `getState()` (Python: `get_state().usage`).
 
-Failed requests throw `OpenPixlError`. Read `error.statusCode` in JavaScript or
-`error.status_code` in Python for the HTTP status.
+Failed requests throw `OpenPixlError` with:
+
+- `statusCode` (Python: `status_code`): the HTTP status, or 0 when no response arrived.
+- `code`: a machine-readable reason when there is one, for example `insufficient_balance` (402: the balance,
+  minus what generations that are still running have reserved, does not cover the estimate; `details` has
+  `balance`, `required` and `reserved`), `session_busy` (409: another request is still creating the session's
+  references; try again), `timeout` or `network_error`.
+- `details` and `requestId` (Python: `request_id`): give the request id to support.
+
+Reads and deletes are retried up to `maxRetries` times (default 2) after a timeout, a network error, 429
+(after the rate-limit window resets), 502, 503 or 504. Generations and entity images are billable and are
+never retried. Requests time out after 150 seconds by default, longer than the API's own 120-second limit;
+a generation that times out on the client can still finish and be charged.
+
+`store: true` keeps a generated image until you delete it (billed per day while stored) and `store: false`
+keeps it for 24 hours; without it the organization's default (set in the console) applies. Within those 24
+hours `images.store(id)` still keeps a temporary image. `image.id`, `image.stored` and `image.expires_at` say
+which applies.
 
 ## Production smoke test
 

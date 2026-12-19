@@ -7,7 +7,9 @@ export class OpenPixl extends OpenPixlClient {
   }
 }
 
-export { OpenPixlError } from "./session.js";
+export { OpenPixlError } from "./http.js";
+export type { OpenPixlErrorOptions } from "./http.js";
+export type { Session } from "./session.js";
 export type {
   OpenPixlConfig,
   CreateEntityOptions,
@@ -22,4 +24,12 @@ export type {
   ImageResult,
   UsageResult,
   SessionState,
+  GenerateOptions,
+  ImageVariants,
+  StoredImage,
+  StorageSummary,
+  ImageList,
+  ListImagesOptions,
+  ListSessionsOptions,
+  SessionSummary,
 } from "./types.js";

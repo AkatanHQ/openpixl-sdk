@@ -1,12 +1,13 @@
+import { encode, type HttpClient } from "./http.js";
 import type {
   Entity,
+  EntityReference,
   GenerateOptions,
   GenerateResult,
-  ImageResult,
-  EntityReference,
   SessionState,
-  UsageResult,
 } from "./types.js";
+
+export { OpenPixlError } from "./http.js";
 
 /**
  * Represents an active session. Provides a `.generate(prompt)` method
@@ -14,39 +15,35 @@ import type {
  */
 export class Session {
   public readonly sessionId: string;
-  private readonly baseUrl: string;
-  private readonly headers: Record<string, string>;
+  private readonly http: HttpClient;
 
-  constructor(sessionId: string, baseUrl: string, headers: Record<string, string>) {
+  constructor(sessionId: string, http: HttpClient) {
     this.sessionId = sessionId;
-    this.baseUrl = baseUrl;
-    this.headers = headers;
+    this.http = http;
+  }
+
+  private get path(): string {
+    return `/v1/sessions/${encode(this.sessionId)}`;
   }
 
   /**
-   * Generate an image within this session context.
-   * Blocks until the AI provider returns the result.
+   * Generate an image within this session context. Blocks until the AI provider returns the result.
+   * This is billable and is never retried automatically.
    *
    * @param prompt - The scene description. Use `entity<key>` for saved entities.
-   * @param entityState - Optional array of entity state descriptions.
+   * @param options - `store` and `entityState`; an array is read as `entityState`, as in earlier versions.
    * @returns The generated image with usage information.
    */
-  async generate(prompt: string, entityState?: string[]): Promise<GenerateResult> {
-    const body: GenerateOptions = { prompt };
-    if (entityState) body.entity_state = entityState;
-
-    const res = await fetch(`${this.baseUrl}/v1/sessions/${this.sessionId}/generate`, {
-      method: "POST",
-      headers: this.headers,
-      body: JSON.stringify(body),
+  async generate(prompt: string, options?: GenerateOptions | string[]): Promise<GenerateResult> {
+    const { entityState, store } = Array.isArray(options) ? { entityState: options, store: undefined } : options ?? {};
+    return this.http.request<GenerateResult>("POST", `${this.path}/generate`, {
+      body: {
+        prompt,
+        ...(entityState && { entity_state: entityState }),
+        ...(store !== undefined && { store }),
+      },
+      failure: "Generation failed",
     });
-
-    if (!res.ok) {
-      const error = await res.text();
-      throw new OpenPixlError(res.status, `Generation failed: ${error}`);
-    }
-
-    return res.json() as Promise<GenerateResult>;
   }
 
   /**
@@ -60,69 +57,29 @@ export class Session {
     entity_keys?: string[];
     entity_uids?: string[];
   }> {
-    const res = await fetch(`${this.baseUrl}/v1/sessions/${this.sessionId}/entities`, {
-      method: "POST",
-      headers: this.headers,
-      body: JSON.stringify(typeof entity === "string"
+    return this.http.request("POST", `${this.path}/entities`, {
+      body: typeof entity === "string"
         ? { entity_key: entity }
         : "key" in entity
           ? { entity_key: entity.key }
           : "uid" in entity
-          ? { entity_uid: entity.uid }
-          : entity),
+            ? { entity_uid: entity.uid }
+            : entity,
+      failure: "Failed to add entity",
     });
-
-    if (!res.ok) {
-      const error = await res.text();
-      throw new OpenPixlError(res.status, `Failed to add entity: ${error}`);
-    }
-
-    return res.json() as Promise<{
-      session_id: string;
-      entity_keys?: string[];
-      entity_uids?: string[];
-    }>;
   }
 
   /**
    * Get the current session state including generation history.
    */
   async getState(): Promise<SessionState> {
-    const res = await fetch(`${this.baseUrl}/v1/sessions/${this.sessionId}`, {
-      method: "GET",
-      headers: this.headers,
-    });
-
-    if (!res.ok) {
-      const error = await res.text();
-      throw new OpenPixlError(res.status, `Failed to get session: ${error}`);
-    }
-
-    return res.json() as Promise<SessionState>;
+    return this.http.request<SessionState>("GET", this.path, { failure: "Failed to get session" });
   }
 
   /**
    * Delete this session and its history.
    */
   async destroy(): Promise<void> {
-    const res = await fetch(`${this.baseUrl}/v1/sessions/${this.sessionId}`, {
-      method: "DELETE",
-      headers: this.headers,
-    });
-
-    if (!res.ok) {
-      const error = await res.text();
-      throw new OpenPixlError(res.status, `Failed to delete session: ${error}`);
-    }
-  }
-}
-
-export class OpenPixlError extends Error {
-  public readonly statusCode: number;
-
-  constructor(statusCode: number, message: string) {
-    super(message);
-    this.name = "OpenPixlError";
-    this.statusCode = statusCode;
+    await this.http.request("DELETE", this.path, { failure: "Failed to delete session" });
   }
 }

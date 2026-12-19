@@ -5,7 +5,8 @@
   "scripts": {
     "test": "npm run test:production",
     "test:production": "node ./test.mjs",
-    "test:endpoints": "node ./endpoints.test.mjs"
+    "test:endpoints": "node ./endpoints.test.mjs",
+    "test:sdk": "node --test ./sdk.test.mjs"
   },
   "dependencies": {
     "@akatan/openpixl": "file:.."
