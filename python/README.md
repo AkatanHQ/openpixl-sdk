@@ -1,15 +1,12 @@
 # OpenPixl Python SDK
 
 Python client SDK for the OpenPixl image generation API. It mirrors the
-[JavaScript SDK](../README.md).
+[JavaScript SDK](https://www.npmjs.com/package/@akatan/openpixl).
 
 ## Installation
 
-The Python package is not published to PyPI yet. From the root of a clone of
-the SDK repository, install it with:
-
 ```bash
-python -m pip install ./python
+pip install openpixl
 ```
 
 Requires Python 3.9 or newer.
@@ -129,34 +126,9 @@ organization-wide entities and links them to the new session. Reference-image
 creation and each scene generation are billable; duplicate organization keys
 return HTTP 409.
 
-## Develop and test
-
-```bash
-python -m venv .venv && source .venv/bin/activate
-pip install -e ".[test]"
-pytest
-```
-
-## Publish to PyPI
-
-After the package is released, installation will be:
-
-```bash
-pip install openpixl
-```
-
-To prepare a release locally:
-
-```bash
-cd python
-python -m pip install build twine
-python -m build
-twine upload dist/*
-```
-
 ## Links
 
 - [SDK repository](https://github.com/AkatanHQ/openpixl-sdk)
-- [JavaScript SDK](https://github.com/AkatanHQ/openpixl-sdk)
+- [JavaScript SDK](https://www.npmjs.com/package/@akatan/openpixl)
 - [Report an issue](https://github.com/AkatanHQ/openpixl-sdk/issues)
 - [Apache-2.0 license](LICENSE)

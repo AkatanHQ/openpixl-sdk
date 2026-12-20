@@ -63,12 +63,7 @@ npm install @akatan/openpixl
 
 Requires Node.js 18 or newer.
 
-The Python SDK is in the [Python SDK directory](https://github.com/AkatanHQ/openpixl-sdk/tree/main/python).
-It is not published to PyPI yet. From the root of a clone, install it with:
-
-```bash
-python -m pip install ./python
-```
+For Python, use the [Python SDK](https://pypi.org/project/openpixl/): `pip install openpixl`.
 
 ## Quick start
 
@@ -292,69 +287,9 @@ keeps it for 24 hours; without it the organization's default (set in the console
 hours `images.store(id)` still keeps a temporary image. `image.id`, `image.stored` and `image.expires_at` say
 which applies.
 
-## Production smoke test
-
-From the SDK repository root, set a server-side API key and run:
-
-```bash
-export OPENPIXL_API_KEY="your-api-key"
-npm run test:production
-```
-
-This live test creates a session, generates one low-quality image using the
-hosted API, prints the result and charge, then destroys the session. Image
-generation uses your organization's balance.
-
-## Development entity test
-
-With the backend running locally, R2 and `OPENROUTER_API_KEY`
-configured, run this against a development API key. It creates one reusable
-entity, links it to two sessions, generates a scene, and cleans up by default.
-The entity creation and scene generation are both billable:
-
-```bash
-export OPENPIXL_API_KEY="your-development-api-key"
-export OPENPIXL_API_BASE_URL="http://localhost:4000/api/openpixl"
-npm run test:entities -- --confirm-paid
-```
-
-Add `--keep` to leave the entity and sessions for inspection. The script blocks
-the production API host and requires `--allow-remote` for a non-local staging
-host.
-
-### Simple local flow
-
-For the basic create-entity, create-session, and generate-scene flow, run this
-script directly from the SDK root:
-
-```bash
-export OPENPIXL_API_KEY="your-development-api-key"
-export OPENPIXL_API_BASE_URL="http://localhost:4000/api/openpixl"
-node ./test-scripts/entities.dev.mjs
-```
-
-The script builds the SDK first, then leaves the entity and session in
-development for inspection. It uses a unique `luna-<uuid>` key by default;
-set `OPENPIXL_ENTITY_KEY` to an unused key if you want to choose one. It makes
-two billable image generations and refuses non-local API hosts.
-
-### Style, entity and scene flow
-
-Two examples of the same flow:
-
-```bash
-export OPENPIXL_API_KEY="your-development-api-key"
-node ./test-scripts/flow.dev.mjs      # everything in one session.create() call
-node ./test-scripts/separate.dev.mjs  # style, entities, session and scenes one by one
-```
-
-Both make billable image generations and refuse non-local API hosts. To use your own style,
-set `STYLE_IMAGE` (a file or URL) or `STYLE_WORDS` at the top of the script; leave both empty
-to have a style generated. `OPENPIXL_MODEL` sets the model.
-
 ## Links
 
 - [SDK repository](https://github.com/AkatanHQ/openpixl-sdk)
-- [Python SDK source and documentation](https://github.com/AkatanHQ/openpixl-sdk/tree/main/python)
+- [Python SDK on PyPI](https://pypi.org/project/openpixl/)
 - [Report an issue](https://github.com/AkatanHQ/openpixl-sdk/issues)
 - [Apache-2.0 license](LICENSE)
