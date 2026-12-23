@@ -19,12 +19,12 @@ globalThis.fetch = async (url, options = {}) => {
     text: async () => "",
     json: async () => {
       if (String(url).endsWith("/v1/entities")) return entity;
-      if (String(url).endsWith("/v1/entities/by-key/luna")) {
+      if (String(url).endsWith("/v1/entities/luna")) {
         return options.method === "PATCH"
           ? { ...entity, name: "Luna the Fox", prompt: "A red fox" }
           : entity;
       }
-      if (String(url).endsWith(`/v1/entities/${entity.uid}`)) {
+      if (String(url).endsWith(`/v1/entities/by-uid/${entity.uid}`)) {
         return { ...entity, name: "Luna the Fox", prompt: "A red fox" };
       }
       if (String(url).endsWith("/v1/sessions")) return { session_id: "sess_test" };
@@ -82,22 +82,20 @@ assert.equal(uidEntity.uid, entity.uid);
 await openpixl.entities.updateByUid(savedEntity.uid, { name: "Luna the Fox" });
 await openpixl.entities.deleteByUid(savedEntity.uid);
 await openpixl.entities.delete("luna");
-await openpixl.entities.deleteByKey("luna");
 
 assert.deepEqual(requests.map(({ url }) => url), [
   "http://localhost:4000/api/openpixl/v1/entities",
-  "http://localhost:4000/api/openpixl/v1/entities/by-key/luna",
+  "http://localhost:4000/api/openpixl/v1/entities/luna",
   "http://localhost:4000/api/openpixl/v1/sessions",
   "http://localhost:4000/api/openpixl/v1/sessions",
   "http://localhost:4000/api/openpixl/v1/sessions",
   "http://localhost:4000/api/openpixl/v1/sessions/sess_test/generate",
   "http://localhost:4000/api/openpixl/v1/sessions/sess_test/entities",
-  "http://localhost:4000/api/openpixl/v1/entities/by-key/luna",
-  `http://localhost:4000/api/openpixl/v1/entities/${entity.uid}`,
-  `http://localhost:4000/api/openpixl/v1/entities/${entity.uid}`,
-  `http://localhost:4000/api/openpixl/v1/entities/${entity.uid}`,
-  "http://localhost:4000/api/openpixl/v1/entities/by-key/luna",
-  "http://localhost:4000/api/openpixl/v1/entities/by-key/luna",
+  "http://localhost:4000/api/openpixl/v1/entities/luna",
+  `http://localhost:4000/api/openpixl/v1/entities/by-uid/${entity.uid}`,
+  `http://localhost:4000/api/openpixl/v1/entities/by-uid/${entity.uid}`,
+  `http://localhost:4000/api/openpixl/v1/entities/by-uid/${entity.uid}`,
+  "http://localhost:4000/api/openpixl/v1/entities/luna",
 ]);
 assert.deepEqual(JSON.parse(requests[0].options.body), {
   key: "luna",
@@ -135,7 +133,6 @@ assert.deepEqual(requests.slice(7).map(({ options }) => options.method), [
   "GET",
   "GET",
   "PATCH",
-  "DELETE",
   "DELETE",
   "DELETE",
 ]);

@@ -89,7 +89,7 @@ test("a non-JSON error body still gives a readable message", async () => {
   const error = await client().entities.get("luna").catch((caught) => caught);
   assert.equal(error.statusCode, 400);
   assert.equal(error.code, undefined);
-  assert.equal(error.message, "Failed to get entity by key: Bad gateway");
+  assert.equal(error.message, "Failed to get entity: Bad gateway");
 });
 
 test("reads are retried after 503 and 429 (waiting for the rate-limit reset)", async () => {

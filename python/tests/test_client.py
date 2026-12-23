@@ -204,8 +204,8 @@ def test_entity_update_metadata_and_explicit_image_regeneration(calls):
     )
 
     assert [(method, url) for method, url, _, _ in calls] == [
-        ("PATCH", f"http://localhost:4000/api/openpixl/v1/entities/{uid}"),
-        ("PATCH", f"http://localhost:4000/api/openpixl/v1/entities/{uid}"),
+        ("PATCH", f"http://localhost:4000/api/openpixl/v1/entities/by-uid/{uid}"),
+        ("PATCH", f"http://localhost:4000/api/openpixl/v1/entities/by-uid/{uid}"),
     ]
     assert calls[0][2] == {
         "name": "Luna the Fox",
@@ -236,33 +236,27 @@ def test_entity_key_is_default_for_get_update_delete_and_uid_remains_secondary(c
         FakeResponse(payload=payload),
         FakeResponse(payload=payload),
         FakeResponse(payload=payload),
-        FakeResponse(payload=payload),
-        FakeResponse(),
         FakeResponse(),
         FakeResponse(),
     ])
     entities = OpenPixl("test-key", base_url="http://localhost:4000/api/openpixl").entities
 
     assert entities.get("luna").uid == payload["uid"]
-    assert entities.get_by_key("luna").uid == payload["uid"]
     assert entities.get_by_uid(payload["uid"]).uid == payload["uid"]
     entities.update("luna", name="Luna")
     entities.update_by_uid(payload["uid"], name="Luna")
     entities.delete("luna")
     entities.delete_by_uid(payload["uid"])
-    entities.delete_by_key("luna")
 
     assert [(method, url) for method, url, _, _ in calls] == [
-        ("GET", "http://localhost:4000/api/openpixl/v1/entities/by-key/luna"),
-        ("GET", "http://localhost:4000/api/openpixl/v1/entities/by-key/luna"),
-        ("GET", f"http://localhost:4000/api/openpixl/v1/entities/{payload['uid']}"),
-        ("PATCH", "http://localhost:4000/api/openpixl/v1/entities/by-key/luna"),
-        ("PATCH", f"http://localhost:4000/api/openpixl/v1/entities/{payload['uid']}"),
-        ("DELETE", "http://localhost:4000/api/openpixl/v1/entities/by-key/luna"),
-        ("DELETE", f"http://localhost:4000/api/openpixl/v1/entities/{payload['uid']}"),
-        ("DELETE", "http://localhost:4000/api/openpixl/v1/entities/by-key/luna"),
+        ("GET", "http://localhost:4000/api/openpixl/v1/entities/luna"),
+        ("GET", f"http://localhost:4000/api/openpixl/v1/entities/by-uid/{payload['uid']}"),
+        ("PATCH", "http://localhost:4000/api/openpixl/v1/entities/luna"),
+        ("PATCH", f"http://localhost:4000/api/openpixl/v1/entities/by-uid/{payload['uid']}"),
+        ("DELETE", "http://localhost:4000/api/openpixl/v1/entities/luna"),
+        ("DELETE", f"http://localhost:4000/api/openpixl/v1/entities/by-uid/{payload['uid']}"),
     ]
-    assert calls[3][2] == {"name": "Luna", "regenerate_image": False}
+    assert calls[2][2] == {"name": "Luna", "regenerate_image": False}
 
 
 def test_style_key_is_sent_and_session_total_is_returned(calls):

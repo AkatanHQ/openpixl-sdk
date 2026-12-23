@@ -57,21 +57,18 @@ class EntityManager:
 
     def get(self, key: str) -> Entity:
         """Get an entity by its organization-unique key."""
-        return self.get_by_key(key)
-
-    def get_by_uid(self, uid: str) -> Entity:
         data = self._http.request(
             "GET",
-            f"/v1/entities/{quote(uid, safe='')}",
+            f"/v1/entities/{quote(key, safe='')}",
             "Failed to get entity",
         )
         return Entity.from_dict(data)
 
-    def get_by_key(self, key: str) -> Entity:
+    def get_by_uid(self, uid: str) -> Entity:
         data = self._http.request(
             "GET",
-            f"/v1/entities/by-key/{quote(key, safe='')}",
-            "Failed to get entity by key",
+            f"/v1/entities/by-uid/{quote(uid, safe='')}",
+            "Failed to get entity",
         )
         return Entity.from_dict(data)
 
@@ -89,8 +86,8 @@ class EntityManager:
         style_key: Optional[str] = None,
     ) -> Entity:
         """Update an entity by key; image regeneration is explicit and billable."""
-        return self.update_by_key(
-            entity_key,
+        return self._update(
+            f"/v1/entities/{quote(entity_key, safe='')}",
             key=key,
             name=name,
             type=type,
@@ -116,33 +113,7 @@ class EntityManager:
     ) -> Entity:
         """Update entity metadata by UID; image regeneration is explicit and billable."""
         return self._update(
-            f"/v1/entities/{quote(uid, safe='')}",
-            key=key,
-            name=name,
-            type=type,
-            prompt=prompt,
-            regenerate_image=regenerate_image,
-            model=model,
-            config=config,
-            style_key=style_key,
-        )
-
-    def update_by_key(
-        self,
-        entity_key: str,
-        *,
-        key: Optional[str] = None,
-        name: Optional[str] = None,
-        type: Optional[str] = None,
-        prompt: Optional[str] = None,
-        regenerate_image: bool = False,
-        model: Optional[str] = None,
-        config: Optional[Dict[str, Any]] = None,
-        style_key: Optional[str] = None,
-    ) -> Entity:
-        """Update entity metadata by its organization-unique key."""
-        return self._update(
-            f"/v1/entities/by-key/{quote(entity_key, safe='')}",
+            f"/v1/entities/by-uid/{quote(uid, safe='')}",
             key=key,
             name=name,
             type=type,
@@ -186,20 +157,17 @@ class EntityManager:
 
     def delete(self, key: str) -> None:
         """Delete an entity by its organization-unique key."""
-        self.delete_by_key(key)
+        self._http.request(
+            "DELETE",
+            f"/v1/entities/{quote(key, safe='')}",
+            "Failed to delete entity",
+        )
 
     def delete_by_uid(self, uid: str) -> None:
         self._http.request(
             "DELETE",
-            f"/v1/entities/{quote(uid, safe='')}",
+            f"/v1/entities/by-uid/{quote(uid, safe='')}",
             "Failed to delete entity",
-        )
-
-    def delete_by_key(self, key: str) -> None:
-        self._http.request(
-            "DELETE",
-            f"/v1/entities/by-key/{quote(key, safe='')}",
-            "Failed to delete entity by key",
         )
 
 

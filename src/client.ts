@@ -72,53 +72,38 @@ class EntityManager {
 
   /** Get an entity by its key in the organization associated with this API key. */
   async get(key: string): Promise<Entity> {
-    return this.getByKey(key);
+    return this.http.request("GET", `/v1/entities/${encode(key)}`, { failure: "Failed to get entity" });
   }
 
-  /** UID fallback for callers that need the entity's stable public identifier. */
+  /** Get an entity by its OpenPixl uid. */
   async getByUid(uid: string): Promise<Entity> {
-    return this.http.request("GET", `/v1/entities/${encode(uid)}`, { failure: "Failed to get entity" });
+    return this.http.request("GET", `/v1/entities/by-uid/${encode(uid)}`, { failure: "Failed to get entity" });
   }
 
-  async getByKey(key: string): Promise<Entity> {
-    return this.http.request("GET", `/v1/entities/by-key/${encode(key)}`, { failure: "Failed to get entity by key" });
-  }
-
-  /** Update by organization-scoped key; image regeneration is explicit and billable. */
+  /** Update an entity by its key; image regeneration is explicit and billable. */
   async update(key: string, options: UpdateEntityOptions): Promise<Entity> {
-    return this.updateByKey(key, options);
-  }
-
-  /** UID fallback for entity updates. */
-  async updateByUid(uid: string, options: UpdateEntityOptions): Promise<Entity> {
-    return this.http.request("PATCH", `/v1/entities/${encode(uid)}`, {
+    return this.http.request("PATCH", `/v1/entities/${encode(key)}`, {
       body: updateBody(options),
       failure: "Failed to update entity",
     });
   }
 
-  /** Update an entity addressed by its organization-unique key. */
-  async updateByKey(key: string, options: UpdateEntityOptions): Promise<Entity> {
-    return this.http.request("PATCH", `/v1/entities/by-key/${encode(key)}`, {
+  /** Update an entity by its OpenPixl uid. */
+  async updateByUid(uid: string, options: UpdateEntityOptions): Promise<Entity> {
+    return this.http.request("PATCH", `/v1/entities/by-uid/${encode(uid)}`, {
       body: updateBody(options),
-      failure: "Failed to update entity by key",
+      failure: "Failed to update entity",
     });
   }
 
-  /** Delete by organization-scoped key. */
+  /** Delete an entity by its key. */
   async delete(key: string): Promise<void> {
-    return this.deleteByKey(key);
+    await this.http.request("DELETE", `/v1/entities/${encode(key)}`, { failure: "Failed to delete entity" });
   }
 
-  /** UID fallback for deletion. */
+  /** Delete an entity by its OpenPixl uid. */
   async deleteByUid(uid: string): Promise<void> {
-    await this.http.request("DELETE", `/v1/entities/${encode(uid)}`, { failure: "Failed to delete entity" });
-  }
-
-  async deleteByKey(key: string): Promise<void> {
-    await this.http.request("DELETE", `/v1/entities/by-key/${encode(key)}`, {
-      failure: "Failed to delete entity by key",
-    });
+    await this.http.request("DELETE", `/v1/entities/by-uid/${encode(uid)}`, { failure: "Failed to delete entity" });
   }
 }
 

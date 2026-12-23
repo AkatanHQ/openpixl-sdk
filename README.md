@@ -180,9 +180,8 @@ const anotherSession = await openpixl.session.create({
 The SDK also provides `openpixl.entities.list()`, `.get(key)`,
 `.update(key, options)`, and `.delete(key)` as the default entity operations.
 These use the organization-unique key in the organization identified by the API
-key. For UID fallback, use `.getByUid(uid)`, `.updateByUid(uid, options)`, and
-`.deleteByUid(uid)`; explicit key aliases `.getByKey(key)`,
-`.updateByKey(key, options)`, and `.deleteByKey(key)` are also available.
+key. To address an entity by its OpenPixl uid instead, use `.getByUid(uid)`,
+`.updateByUid(uid, options)`, and `.deleteByUid(uid)`.
 Metadata updates are not billable and do not replace the stored image. To
 regenerate it, pass `regenerateImage: true` and a `model`; this creates a new
 billable reference image. Linked sessions continue to use the entity and see
@@ -250,7 +249,7 @@ const nextScene = await resumed.generate("entity<luna> beside a campfire");
 | `openpixl.entities.create({ name, type, prompt, model, config })` | `openpixl.entities.create(name=..., prompt=..., model=..., config=...)` |
 | `openpixl.entities.get(key)` / `.update(key, options)` / `.delete(key)` | `openpixl.entities.get(key)` / `.update(key, ...)` / `.delete(key)` |
 | `openpixl.entities.getByUid(uid)` / `.updateByUid(uid, options)` / `.deleteByUid(uid)` | `openpixl.entities.get_by_uid(uid)` / `.update_by_uid(uid, ...)` / `.delete_by_uid(uid)` |
-| `openpixl.entities.list()` / `.getByKey(key)` / `.updateByKey(key, options)` / `.deleteByKey(key)` | `openpixl.entities.list()` / `.get_by_key(key)` / `.update_by_key(key, ...)` / `.delete_by_key(key)` |
+| `openpixl.entities.list()` / `.get(key)` / `.update(key, options)` / `.delete(key)` | `openpixl.entities.list()` / `.get(key)` / `.update(key, ...)` / `.delete(key)` |
 | `openpixl.session.create({ model, entityKeys, entityUids, entities, config })` | `openpixl.session.create(model=..., entity_keys=..., entity_uids=..., entities=..., config=...)` |
 | `openpixl.session.resume(sessionId)` | `openpixl.session.resume(session_id)` |
 | `openpixl.session.list({ limit })` | `openpixl.session.list(limit=None)` |
