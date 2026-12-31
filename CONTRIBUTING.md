@@ -5,6 +5,19 @@ Notes for maintainers of the OpenPixl SDKs. User documentation is in [README.md]
 
 # JavaScript SDK
 
+## Which API a key calls
+
+The key's prefix picks the API (`src/constants.ts`), so Akatan's own apps use the SDK exactly as a
+customer does:
+
+| Prefix | Issued by | API |
+| --- | --- | --- |
+| `opx_live_` | production | `https://api.akatan.io/api/openpixl` |
+| `opx_test_` | staging (the test backend) | `https://akatan.cloud.run/api/openpixl` |
+| `opx_dev_` | a backend on your machine | `http://localhost:4000/api/openpixl` |
+
+A key with another prefix goes to production. `baseUrl` still overrides the choice.
+
 ## Production smoke test
 
 From the SDK repository root, set a server-side API key and run:

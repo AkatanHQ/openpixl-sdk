@@ -1,13 +1,30 @@
 import { encode, type HttpClient } from "./http.js";
 import type {
+  CreateSessionEntityOptions,
   Entity,
   EntityReference,
   GenerateOptions,
   GenerateResult,
   SessionState,
+  SessionUpdate,
+  UpdateSessionOptions,
 } from "./types.js";
 
 export { OpenPixlError } from "./http.js";
+
+/** An entity as the API takes it in a session's `entities`. */
+export function sessionEntityBody(entity: CreateSessionEntityOptions) {
+  return {
+    key: entity.key,
+    name: entity.name,
+    type: entity.type,
+    prompt: entity.prompt,
+    model: entity.model,
+    image: entity.image,
+    image_config: entity.config,
+  };
+}
+
 
 /**
  * Represents an active session. Provides a `.generate(prompt)` method
@@ -35,12 +52,15 @@ export class Session {
    * @returns The generated image with usage information.
    */
   async generate(prompt: string, options?: GenerateOptions | string[]): Promise<GenerateResult> {
-    const { entityState, store } = Array.isArray(options) ? { entityState: options, store: undefined } : options ?? {};
+    const { entityState, store, aspectRatio } = Array.isArray(options)
+      ? { entityState: options, store: undefined, aspectRatio: undefined }
+      : options ?? {};
     return this.http.request<GenerateResult>("POST", `${this.path}/generate`, {
       body: {
         prompt,
         ...(entityState && { entity_state: entityState }),
         ...(store !== undefined && { store }),
+        ...(aspectRatio && { aspect_ratio: aspectRatio }),
       },
       failure: "Generation failed",
     });
@@ -66,6 +86,21 @@ export class Session {
             ? { entity_uid: entity.uid }
             : entity,
       failure: "Failed to add entity",
+    });
+  }
+
+  /**
+   * Replace the session's model, entities or image config; its generation history stays. Entities it does not know
+   * yet are created, and their images generated: that is billable, and `usage` says what it cost.
+   */
+  async update(options: UpdateSessionOptions): Promise<SessionUpdate> {
+    return this.http.request<SessionUpdate>("PATCH", this.path, {
+      body: {
+        model: options.model,
+        entities: options.entities?.map(sessionEntityBody),
+        image_config: options.config,
+      },
+      failure: "Failed to update session",
     });
   }
 

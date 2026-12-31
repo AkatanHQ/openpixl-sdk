@@ -1,6 +1,6 @@
 export interface OpenPixlConfig {
   apiKey: string;
-  /** Override the API URL for local or staging use. Defaults to OpenPixl production. */
+  /** Override the API URL. By default the key decides: `opx_live_` keys use OpenPixl production. */
   baseUrl?: string;
   /**
    * How long to wait for a response, in milliseconds. Defaults to 150000, longer than the API's own
@@ -52,6 +52,47 @@ export interface CreateSessionOptions {
   config?: ImageConfig;
 }
 
+/** What `session.update()` replaces; anything left out stays as it is. */
+export interface UpdateSessionOptions {
+  model?: string;
+  /** The session's entities: new keys are created (and their images generated, which is billable). */
+  entities?: CreateSessionEntityOptions[];
+  config?: ImageConfig;
+}
+
+/** A session after `session.update()`. */
+export interface SessionUpdate {
+  session_id: string;
+  model: string;
+  entity_keys: string[];
+  entity_uids: string[];
+  image_config: ImageConfig | null;
+  /** What generating missing entities (and the style they follow) cost. */
+  usage: UsageResult;
+}
+
+/** An image model, as `models.list()` returns it. */
+export interface Model {
+  id: string;
+  name: string;
+  provider: string;
+  description?: string;
+  capabilities: string[];
+  max_reference_images: number;
+  /** The aspect ratios the model accepts, e.g. `"16:9"`. */
+  aspect_ratios: string[];
+  /** Estimated credits (USD) for one image. */
+  credits_per_image?: string | number;
+  [field: string]: unknown;
+}
+
+export interface ModelCatalog {
+  models: Model[];
+  markup_percent: number;
+  storage_usd_per_gb_day: number;
+  balance_currency: string;
+}
+
 export type EntityReference = { key: string } | { uid: string };
 
 export interface CreateEntityOptions {
@@ -93,6 +134,8 @@ export interface GenerateOptions {
    * Without it the organization's default applies. A stored image can't be fetched after 24 hours otherwise.
    */
   store?: boolean;
+  /** This image's shape, e.g. `"16:9"` (one of the session model's `aspect_ratios`). Default: the session's config. */
+  aspectRatio?: string;
 }
 
 export interface ImageVariants {

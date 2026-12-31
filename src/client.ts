@@ -1,16 +1,16 @@
-import { Session } from "./session.js";
+import { Session, sessionEntityBody } from "./session.js";
 import { HttpClient, encode } from "./http.js";
-import { PRODUCTION_API_BASE_URL } from "./constants.js";
+import { apiBaseUrlFor } from "./constants.js";
 import type {
   OpenPixlConfig,
   CreateEntityOptions,
-  CreateSessionEntityOptions,
   CreateSessionOptions,
   UpdateEntityOptions,
   Entity,
   ImageList,
   ListImagesOptions,
   ListSessionsOptions,
+  ModelCatalog,
   SessionSummary,
   StoredImage,
 } from "./types.js";
@@ -19,10 +19,11 @@ export class OpenPixlClient {
   public readonly session: SessionManager;
   public readonly entities: EntityManager;
   public readonly images: ImageManager;
+  public readonly models: ModelManager;
 
   protected constructor(config: OpenPixlConfig) {
     const http = new HttpClient(
-      (config.baseUrl ?? PRODUCTION_API_BASE_URL).replace(/\/+$/, ""),
+      (config.baseUrl ?? apiBaseUrlFor(config.apiKey)).replace(/\/+$/, ""),
       config.apiKey,
       config.timeoutMs,
       config.maxRetries,
@@ -30,6 +31,16 @@ export class OpenPixlClient {
     this.session = new SessionManager(http);
     this.entities = new EntityManager(http);
     this.images = new ImageManager(http);
+    this.models = new ModelManager(http);
+  }
+}
+
+class ModelManager {
+  constructor(private readonly http: HttpClient) {}
+
+  /** The image models you can use, with their aspect ratios and estimated price per image. */
+  async list(): Promise<ModelCatalog> {
+    return this.http.request("GET", "/models", { failure: "Failed to list models" });
   }
 }
 
@@ -118,15 +129,7 @@ class SessionManager {
     const data = await this.http.request<{ session_id: string }>("POST", "/v1/sessions", {
       body: {
         model: options.model,
-        entities: options.entities?.map((entity: CreateSessionEntityOptions) => ({
-          key: entity.key,
-          name: entity.name,
-          type: entity.type,
-          prompt: entity.prompt,
-          model: entity.model,
-          image: entity.image,
-          image_config: entity.config,
-        })),
+        entities: options.entities?.map(sessionEntityBody),
         entity_keys: options.entityKeys,
         entity_uids: options.entityUids,
         image_config: options.config,

@@ -8,6 +8,7 @@ export class OpenPixl extends OpenPixlClient {
 }
 
 export { OpenPixlError } from "./http.js";
+export { API_BASE_URLS, PRODUCTION_API_BASE_URL } from "./constants.js";
 export type { OpenPixlErrorOptions } from "./http.js";
 export type { Session } from "./session.js";
 export type {
@@ -16,6 +17,10 @@ export type {
   CreateSessionEntityOptions,
   UpdateEntityOptions,
   CreateSessionOptions,
+  UpdateSessionOptions,
+  SessionUpdate,
+  Model,
+  ModelCatalog,
   EntityReference,
   Entity,
   EntityType,

@@ -139,3 +139,43 @@ test("a network error is retried for reads and reported with code network_error"
   assert.equal(error.message, "Failed to get image: fetch failed");
   assert.equal(requests.length, 2);
 });
+
+test("the key's prefix picks the API; baseUrl overrides it", async () => {
+  const requests = mockFetch({ body: { models: [] } }, { body: { models: [] } }, { body: { models: [] } }, { body: { models: [] } }, { body: { models: [] } });
+  await new OpenPixl({ apiKey: "opx_live_abc" }).models.list();
+  await new OpenPixl({ apiKey: "opx_test_abc" }).models.list();
+  await new OpenPixl({ apiKey: "opx_dev_abc" }).models.list();
+  await new OpenPixl({ apiKey: "something-else" }).models.list();
+  await new OpenPixl({ apiKey: "opx_live_abc", baseUrl: "http://localhost:9999/api/openpixl/" }).models.list();
+  assert.deepEqual(requests.map(({ url }) => url), [
+    "https://api.akatan.io/api/openpixl/models",
+    "https://akatan.cloud.run/api/openpixl/models",
+    "http://localhost:4000/api/openpixl/models",
+    "https://api.akatan.io/api/openpixl/models",
+    "http://localhost:9999/api/openpixl/models",
+  ]);
+});
+
+test("update replaces a session's model, entities and config", async () => {
+  const updated = { session_id: "sess_1", model: "m", entity_keys: ["luna"], entity_uids: ["u1"], image_config: null, usage: { credits: "0.02" } };
+  const requests = mockFetch({ body: updated });
+  const result = await client().session.resume("sess_1").update({
+    model: "m",
+    entities: [{ key: "luna", name: "Luna", type: "character", prompt: "A fox", model: "m" }],
+    config: { aspect_ratio: "4:3" },
+  });
+  assert.equal(result.usage.credits, "0.02");
+  assert.equal(requests[0].method, "PATCH");
+  assert.equal(requests[0].url, `${BASE}/v1/sessions/sess_1`);
+  assert.deepEqual(requests[0].body, {
+    model: "m",
+    entities: [{ key: "luna", name: "Luna", type: "character", prompt: "A fox", model: "m" }],
+    image_config: { aspect_ratio: "4:3" },
+  });
+});
+
+test("generate sends one image's aspect ratio", async () => {
+  const requests = mockFetch({ body: generated });
+  await client().session.resume("sess_1").generate("a page", { store: true, aspectRatio: "3:4" });
+  assert.deepEqual(requests[0].body, { prompt: "a page", store: true, aspect_ratio: "3:4" });
+});

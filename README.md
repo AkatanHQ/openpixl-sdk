@@ -70,6 +70,9 @@ For Python, use the [Python SDK](https://pypi.org/project/openpixl/): `pip insta
 Create an API key in the OpenPixl console and keep it on your server. Set it as
 an environment variable; do not put it in browser or mobile-app code.
 
+The key decides which API the SDK calls, so there is no URL to configure: `opx_live_` keys
+use OpenPixl's production API. (`baseUrl` overrides it, e.g. for a proxy.)
+
 ```bash
 export OPENPIXL_API_KEY="your-api-key"
 ```
